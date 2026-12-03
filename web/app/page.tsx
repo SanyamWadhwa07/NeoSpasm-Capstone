@@ -24,9 +24,6 @@ function DashboardView({ onSeekEeg }: { onSeekEeg: (sec: number) => void }) {
     <div className="px-4 pt-6 pb-4 md:px-10 md:pt-8 md:pb-6 space-y-4 max-w-[1400px] mx-auto w-full">
       <PatientCard />
 
-      {/* Two independent stacks, each sized by its own content: left carries
-          the alert banner, IESS/burden row, and events list; right carries
-          live monitoring and the phenotype card. */}
       <div className="dashboard-bento">
         <div className="area-left">
           <SpasmAlert onReview={onSeekEeg} />
@@ -48,9 +45,6 @@ function DashboardView({ onSeekEeg }: { onSeekEeg: (sec: number) => void }) {
 export default function Dashboard() {
   const [activeView, setActiveView] = useState<NavId>("dashboard");
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  // Set when an event row (dashboard, event log, or the alert banner) is
-  // clicked — jumps to EEG Review and seeks the waveform to that event's
-  // real time window, so "view this spasm's EEG" is an actual working action.
   const [eegSeekSec, setEegSeekSec] = useState<number | null>(null);
 
   function goToEegAt(sec: number) {
@@ -60,7 +54,6 @@ export default function Dashboard() {
 
   return (
     <div className="flex h-screen overflow-hidden" style={{ background: "var(--page-bg)" }}>
-      {/* Mobile overlay backdrop */}
       {sidebarOpen && (
         <div
           className="fixed inset-0 bg-black/50 z-30 md:hidden"

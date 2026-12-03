@@ -1,6 +1,3 @@
-// app/api/spasms/[id]/route.ts
-// GET /api/spasms/5  — single spasm with prev/next context
-
 import { NextRequest, NextResponse } from "next/server";
 import { getSpasmData } from "@/lib/spasm-data";
 

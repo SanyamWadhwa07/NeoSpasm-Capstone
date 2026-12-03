@@ -1,15 +1,12 @@
 "use client";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, LineChart, Line, CartesianGrid, ReferenceLine } from "recharts";
 import { useSpasmData } from "@/lib/use-spasm-data";
+import dashboard from "@/config/dashboard.json";
 
-// Day 1-6 removed: only one real recording session exists in spasm-data.ts,
-// so there is no real admission history to show alongside it.
-// const buildDailyData = (todayEvents, todayIess) => [ /* Day 1-6 mock, removed */ ];
 const buildDailyData = (todayEvents: number, todayIess: number) => [
   { day: "Today", events: todayEvents, iess: todayIess },
 ];
 
-// Hourly distribution built from real spasm events
 function buildHourlyData(events: { wallClockTime: string }[]) {
   const buckets: Record<string, number> = {};
   for (let h = 0; h < 24; h += 2) {
@@ -48,19 +45,16 @@ const CustomTooltip = ({ active, payload, label }: {
 export default function TrendsView() {
   const { events, summary, loading } = useSpasmData();
 
-  const todayEvents = summary?.totalSpasms ?? 23;
-  const todayIess   = summary?.severity?.score ?? 5.5;
-  const patientName = summary?.patient?.name ?? "Patient 01";
-  const patientId   = summary?.patient?.id ?? "00482-A";
-  const burden      = summary?.spasmBurdenPercent ?? 3.05;
-  const spasmsPerMin = summary?.spasmsPerMinute ?? 1.65;
+  const todayEvents = summary?.totalSpasms ?? dashboard.fallback.totalSpasms;
+  const todayIess   = summary?.severity?.score ?? dashboard.fallback.severityScore;
+  const patientName = summary?.patient?.name ?? dashboard.patient.name;
+  const patientId   = summary?.patient?.id ?? dashboard.patient.id;
+  const burden      = summary?.spasmBurdenPercent ?? dashboard.fallback.spasmBurdenPercent;
+  const spasmsPerMin = summary?.spasmsPerMinute ?? dashboard.fallback.spasmsPerMinute;
 
   const dailyData  = buildDailyData(todayEvents, todayIess);
-  // Fabricated placeholder counts removed — an empty/loading state has no real hourly
-  // distribution yet, so every bucket is genuinely 0 until real events arrive.
   const hourlyData = buildHourlyData(events);
 
-  // Peak hour from real data
   const peakHour = hourlyData.reduce((a, b) => a.events > b.events ? a : b, { hour: "06", events: 0 });
 
   return (
@@ -72,11 +66,10 @@ export default function TrendsView() {
         </p>
       </div>
 
-      {/* KPI row — real values */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         {[
           { label: "Today's Events",  value: loading ? "…" : String(todayEvents),         sub: "This recording session",            color: "var(--red)" },
-          { label: "IESS Score",      value: loading ? "…" : `${todayIess}/10`,            sub: `+${summary?.severity?.delta24h ?? 0.8} in 24h`, color: "var(--red)" },
+          { label: "IESS Score",      value: loading ? "…" : `${todayIess}/10`,            sub: `+${summary?.severity?.delta24h ?? dashboard.severity.delta24h} in 24h`, color: "var(--red)" },
           { label: "Peak Hour",       value: loading ? "…" : `${peakHour.hour}:00`,        sub: `${peakHour.events} events`,         color: "var(--amber)" },
           { label: "Spasm Burden",    value: loading ? "…" : `${burden}%`,                 sub: `${spasmsPerMin}/min avg`,           color: "var(--teal)" },
         ].map(s => (
@@ -89,7 +82,6 @@ export default function TrendsView() {
       </div>
 
       <div className="grid grid-cols-12 gap-5">
-        {/* IESS trend line */}
         <div className="col-span-12 xl:col-span-8 card p-5 min-w-0">
           <div className="flex items-center justify-between mb-4">
             <div>
@@ -124,7 +116,6 @@ export default function TrendsView() {
           </p>
         </div>
 
-        {/* Hourly distribution — real */}
         <div className="col-span-12 xl:col-span-4 card p-5 min-w-0">
           <div className="label mb-1">Circadian Pattern</div>
           <div className="text-sm mb-4" style={{ color: "var(--text-secondary)" }}>
@@ -143,7 +134,6 @@ export default function TrendsView() {
         </div>
       </div>
 
-      {/* Daily breakdown */}
       <div className="card p-5 min-w-0">
         <div className="flex items-center justify-between mb-4">
           <div className="label">Daily Spasm Breakdown</div>

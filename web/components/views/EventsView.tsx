@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useSpasmData } from "@/lib/use-spasm-data";
+import dashboard from "@/config/dashboard.json";
 import type { SpasmEvent, SpasmType } from "@/types/spasm";
 
 function eventColors(type: SpasmType) {
@@ -52,12 +53,10 @@ export default function EventsView({ onSelectEvent }: { onSelectEvent?: (sec: nu
     </div>
   );
 
-  // Compute type counts from real data
   const focalCount   = events.filter(e => e.type === "FOCAL").length;
   const clusterCount = events.filter(e => e.type === "CLUSTER").length;
   const diffuseCount = events.filter(e => e.type === "DIFFUSE").length;
 
-  // Sort newest first, then filter
   const sorted = [...events].reverse();
   const filtered = sorted
     .filter(e => filter === "ALL" || e.type === filter)
@@ -68,13 +67,11 @@ export default function EventsView({ onSelectEvent }: { onSelectEvent?: (sec: nu
       e.type.toLowerCase().includes(search.toLowerCase())
     );
 
-  // Patient breadcrumb
-  const patientName = summary?.patient?.name ?? "Patient 01";
-  const patientId   = summary?.patient?.id   ?? "00482-A";
+  const patientName = summary?.patient?.name ?? dashboard.patient.name;
+  const patientId   = summary?.patient?.id   ?? dashboard.patient.id;
 
   return (
     <div className="px-4 pt-6 pb-4 md:px-10 md:pt-8 md:pb-6 space-y-4 max-w-[1200px] mx-auto w-full">
-      {/* Header */}
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-xl font-bold" style={{ color: "var(--text-primary)" }}>Event Log</h1>
@@ -94,7 +91,6 @@ export default function EventsView({ onSelectEvent }: { onSelectEvent?: (sec: nu
         </button>
       </div>
 
-      {/* Stat cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <StatCard label="Total Events"  value={events.length} />
         <StatCard label="Focal"   value={focalCount}   color="var(--blue)" />
@@ -102,12 +98,9 @@ export default function EventsView({ onSelectEvent }: { onSelectEvent?: (sec: nu
         <StatCard label="Diffuse" value={diffuseCount} color="var(--teal)" />
       </div>
 
-      {/* Table card */}
       <div className="card overflow-hidden">
-        {/* Toolbar */}
         <div className="flex flex-col sm:flex-row sm:items-center gap-3 px-5 py-4"
           style={{ borderBottom: "1px solid var(--border)" }}>
-          {/* Search */}
           <div className="flex items-center gap-2 px-3 py-2 rounded-lg flex-1 max-w-sm"
             style={{ background: "var(--page-bg)", border: "1px solid var(--border)" }}>
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" strokeWidth="2.5" strokeLinecap="round">
@@ -123,7 +116,6 @@ export default function EventsView({ onSelectEvent }: { onSelectEvent?: (sec: nu
             />
           </div>
 
-          {/* Filter tabs */}
           <div className="flex items-center gap-2 ml-auto">
             <span className="text-xs" style={{ color: "var(--text-muted)" }}>{filtered.length} events</span>
             <div className="flex rounded-lg overflow-hidden" style={{ background: "var(--page-bg)", border: "1px solid var(--border)" }}>
@@ -141,7 +133,6 @@ export default function EventsView({ onSelectEvent }: { onSelectEvent?: (sec: nu
           </div>
         </div>
 
-        {/* Column headers */}
         <div className="hidden sm:grid grid-cols-12 gap-4 px-5 py-2 text-[11px] font-semibold uppercase tracking-wider"
           style={{ color: "var(--text-muted)", borderBottom: "1px solid var(--border)", background: "var(--page-bg)" }}>
           <div className="col-span-1">Time</div>
@@ -149,10 +140,9 @@ export default function EventsView({ onSelectEvent }: { onSelectEvent?: (sec: nu
           <div className="col-span-4">Description</div>
           <div className="col-span-2">Duration</div>
           <div className="col-span-2 text-right">IESS</div>
-          <div className="col-span-1 text-right">{/* Fused */ "EEG"}</div>
+          <div className="col-span-1 text-right">{"EEG"}</div>
         </div>
 
-        {/* Rows */}
         <div>
           {filtered.map((ev: SpasmEvent, i: number) => {
             const { color, bg, border } = eventColors(ev.type);
@@ -166,12 +156,10 @@ export default function EventsView({ onSelectEvent }: { onSelectEvent?: (sec: nu
                 onMouseEnter={e => (e.currentTarget.style.background = "var(--page-bg)")}
                 onMouseLeave={e => (e.currentTarget.style.background = "transparent")}
               >
-                {/* Waveform + time */}
                 <div className="col-span-3 sm:col-span-1 flex items-center gap-3">
                   <WaveIcon color={color} bg={bg} border={border} />
                 </div>
 
-                {/* Time + type */}
                 <div className="col-span-9 sm:col-span-2 flex flex-col gap-1">
                   <span className="font-mono text-sm font-semibold" style={{ color: "var(--text-primary)" }}>
                     {ev.wallClockTime}
@@ -190,7 +178,6 @@ export default function EventsView({ onSelectEvent }: { onSelectEvent?: (sec: nu
                   </div>
                 </div>
 
-                {/* Description */}
                 <div className="hidden sm:block col-span-4">
                   <div className="text-sm font-medium truncate" style={{ color: "var(--text-primary)" }}>
                     {ev.description}
@@ -200,7 +187,6 @@ export default function EventsView({ onSelectEvent }: { onSelectEvent?: (sec: nu
                   </div>
                 </div>
 
-                {/* Duration */}
                 <div className="hidden sm:block col-span-2">
                   <span className="font-mono text-sm font-semibold" style={{ color: "var(--text-primary)" }}>
                     {ev.durationSec}s
@@ -212,19 +198,17 @@ export default function EventsView({ onSelectEvent }: { onSelectEvent?: (sec: nu
                   )}
                 </div>
 
-                {/* IESS per-event score (fusion confidence mapped to score) */}
                 <div className="hidden sm:block col-span-2 text-right">
                   <span className="font-mono text-sm font-semibold" style={{ color: "var(--text-primary)" }}>
                     {(ev.fusionConfidencePct / 14).toFixed(1)}
                   </span>
                 </div>
 
-                {/* Fusion confidence */}
                 <div className="hidden sm:block col-span-1 text-right">
                   <div className="text-sm font-mono font-semibold" style={{ color }}>
                     {ev.fusionConfidencePct}%
                   </div>
-                  <div className="text-[10px]" style={{ color: "var(--text-muted)" }}>{/* FUSED */ "EEG"}</div>
+                  <div className="text-[10px]" style={{ color: "var(--text-muted)" }}>{"EEG"}</div>
                 </div>
 
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--border-strong)" strokeWidth="2.5" strokeLinecap="round"
@@ -242,7 +226,6 @@ export default function EventsView({ onSelectEvent }: { onSelectEvent?: (sec: nu
           )}
         </div>
 
-        {/* Footer stats */}
         {summary && (
           <div className="px-5 py-3 flex flex-wrap items-center gap-5 text-xs"
             style={{ borderTop: "1px solid var(--border)", background: "var(--page-bg)", color: "var(--text-muted)" }}>

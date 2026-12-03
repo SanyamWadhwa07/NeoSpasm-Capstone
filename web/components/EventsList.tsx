@@ -26,7 +26,6 @@ export default function EventsList({ onSelectEvent }: { onSelectEvent?: (sec: nu
   const [filter, setFilter] = useState<"ALL" | SpasmType>("ALL");
   const { events, summary, loading, error } = useSpasmData();
 
-  // Show newest first
   const sorted = [...events].reverse();
   const filtered = filter === "ALL" ? sorted : sorted.filter(e => e.type === filter);
 
@@ -78,7 +77,6 @@ export default function EventsList({ onSelectEvent }: { onSelectEvent?: (sec: nu
               onMouseEnter={e => (e.currentTarget.style.background = "var(--page-bg)")}
               onMouseLeave={e => (e.currentTarget.style.background = "transparent")}
             >
-              {/* Timeline dot */}
               <div className="flex flex-col items-center gap-1 flex-shrink-0">
                 <div className="w-2 h-2 rounded-full" style={{ background: color }} />
                 {i < filtered.length - 1 && (
@@ -86,12 +84,10 @@ export default function EventsList({ onSelectEvent }: { onSelectEvent?: (sec: nu
                 )}
               </div>
 
-              {/* Waveform */}
               <div className="flex-shrink-0 rounded-lg p-1" style={{ background: bgColor, border: `1px solid ${borderColor}` }}>
                 <MiniWave color={color} />
               </div>
 
-              {/* Info */}
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
                   <span className="font-mono text-sm font-semibold" style={{ color: "var(--text-primary)" }}>
@@ -113,13 +109,12 @@ export default function EventsList({ onSelectEvent }: { onSelectEvent?: (sec: nu
                 </div>
               </div>
 
-              {/* Confidence */}
               <div className="flex-shrink-0 text-right">
                 <div className="metric text-base">
                   {ev.fusionConfidencePct}
                   <span className="text-xs font-normal" style={{ color: "var(--text-muted)" }}>%</span>
                 </div>
-                <div className="text-[10px] font-semibold" style={{ color: "var(--text-muted)", letterSpacing: "0.05em" }}>{/* FUSED */ "EEG"}</div>
+                <div className="text-[10px] font-semibold" style={{ color: "var(--text-muted)", letterSpacing: "0.05em" }}>{"EEG"}</div>
               </div>
 
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--border-strong)" strokeWidth="2.5" strokeLinecap="round"
@@ -137,7 +132,6 @@ export default function EventsList({ onSelectEvent }: { onSelectEvent?: (sec: nu
         )}
       </div>
 
-      {/* Footer: total from real data */}
       {summary && (
         <div className="px-5 py-3 flex items-center gap-4 text-xs"
           style={{ borderTop: "1px solid var(--border)", color: "var(--text-muted)" }}>

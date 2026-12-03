@@ -1,6 +1,3 @@
-// app/api/exam/route.ts
-// GET /api/exam  — exam/recording info read directly from Neurosoft.DB inside .nspack
-
 import { NextResponse } from "next/server";
 import { getSpasmData } from "@/lib/spasm-data";
 

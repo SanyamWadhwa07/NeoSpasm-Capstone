@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import { useSpasmData } from "@/lib/use-spasm-data";
+import dashboard from "@/config/dashboard.json";
 import type { NavId } from "@/app/page";
 
 const viewLabels: Record<NavId, string> = {
@@ -29,9 +30,6 @@ export default function TopBar({
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const { summary } = useSpasmData();
 
-  // The inline script in layout.tsx already stamped data-theme on <html>
-  // before hydration — read it back rather than re-deciding, so this button's
-  // icon matches what's actually on screen.
   useEffect(() => {
     const current = document.documentElement.getAttribute("data-theme");
     setTheme(current === "dark" ? "dark" : "light");
@@ -41,31 +39,25 @@ export default function TopBar({
     const next = theme === "dark" ? "light" : "dark";
     setTheme(next);
     document.documentElement.setAttribute("data-theme", next);
-    try { localStorage.setItem("neospasm-theme", next); } catch { /* storage unavailable */ }
+    try { localStorage.setItem("neospasm-theme", next); } catch {}
   }
 
-  const notifications = [
-    { title: "Clinician paged", desc: "The clinician notified after the latest cluster alert", time: "14:10" },
-    { title: "IESS score updated", desc: "Rose following the afternoon cluster", time: "14:20" },
-    { title: "Model confidence recalibrated", desc: "EEG branch drift corrected against baseline", time: "13:22" },
-    { title: "Electrode impedance elevated on C4", desc: "22 kΩ · consider re-gel if >30 min", time: "12:04" },
-  ];
+  const notifications = dashboard.notifications;
 
   async function handleShare() {
     const url = typeof window !== "undefined" ? window.location.href : "";
     if (navigator.share) {
-      try { await navigator.share({ title: "NeoSpasm Clinical Monitor", url }); return; } catch { /* user cancelled */ }
+      try { await navigator.share({ title: "NeoSpasm Clinical Monitor", url }); return; } catch {}
     }
     try {
       await navigator.clipboard.writeText(url);
       setShareState("copied");
       setTimeout(() => setShareState("idle"), 1500);
-    } catch { /* clipboard unavailable */ }
+    } catch {}
   }
 
-  // Use real patient name; fall back gracefully while loading
-  const patientName = summary?.patient?.name ?? "Baby R.";
-  const patientId   = summary?.patient?.id   ?? "00482-A";
+  const patientName = summary?.patient?.name ?? dashboard.patient.name;
+  const patientId   = summary?.patient?.id   ?? dashboard.patient.id;
 
   useEffect(() => {
     const tick = () => {
@@ -81,7 +73,6 @@ export default function TopBar({
     <header className="h-14 flex items-center px-4 md:px-6 gap-3 sticky top-0 z-30"
       style={{ background: "var(--topbar-bg)", backdropFilter: "blur(8px)", borderBottom: "1px solid var(--border)" }}>
 
-      {/* Hamburger — mobile only */}
       <button
         className="md:hidden w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 transition-colors"
         style={{ background: "var(--card-bg)", border: "1px solid var(--border)", color: "var(--text-secondary)" }}
@@ -93,7 +84,6 @@ export default function TopBar({
         </svg>
       </button>
 
-      {/* Breadcrumb */}
       <div className="flex items-center gap-2 text-sm min-w-0">
         <span className="font-semibold" style={{ color: "var(--text-primary)" }}>{viewLabels[activeView]}</span>
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" strokeWidth="2.5" strokeLinecap="round" className="hidden sm:block">
@@ -108,7 +98,6 @@ export default function TopBar({
         </span>
       </div>
 
-      {/* Search */}
       <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg ml-1 w-44 lg:w-52 transition-all focus-within:w-60"
         style={{ background: "var(--card-bg)", border: "1px solid var(--border)", boxShadow: "var(--shadow-xs)" }}>
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" strokeWidth="2.5" strokeLinecap="round">
@@ -123,12 +112,10 @@ export default function TopBar({
 
       <div className="flex-1" />
 
-      {/* Clock */}
       <div className="font-mono text-sm tabular-nums hidden xl:block" style={{ color: "var(--text-muted)", letterSpacing: "0.04em" }}>
         {time}
       </div>
 
-      {/* Notifications */}
       <div className="relative">
         <button onClick={() => setNotifOpen(o => !o)}
           className="w-8 h-8 rounded-lg flex items-center justify-center transition-colors"
@@ -165,7 +152,6 @@ export default function TopBar({
         )}
       </div>
 
-      {/* Theme toggle */}
       <button onClick={toggleTheme}
         className="w-8 h-8 rounded-lg flex items-center justify-center transition-colors"
         style={{ background: "var(--card-bg)", border: "1px solid var(--border)", color: "var(--text-secondary)", boxShadow: "var(--shadow-xs)" }}
@@ -182,7 +168,6 @@ export default function TopBar({
         )}
       </button>
 
-      {/* Share — Web Share API where available, otherwise copies the link */}
       <button onClick={handleShare}
         className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all"
         style={{ background: "var(--card-bg)", border: "1px solid var(--border)", color: "var(--text-secondary)", boxShadow: "var(--shadow-xs)" }}>
@@ -193,7 +178,6 @@ export default function TopBar({
         {shareState === "copied" ? "Link copied" : "Share"}
       </button>
 
-      {/* Generate report */}
       <button onClick={() => onNavChange("reports")}
         className="flex items-center gap-1.5 px-3 md:px-3.5 py-1.5 rounded-lg text-sm font-semibold text-white transition-all"
         style={{ background: "linear-gradient(135deg, #2563EB, #1D4ED8)", boxShadow: "0 1px 4px rgba(25,103,210,0.35)" }}>

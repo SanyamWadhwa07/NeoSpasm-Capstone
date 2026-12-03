@@ -2,8 +2,6 @@
 import { useSpasmData } from "@/lib/use-spasm-data";
 import type { Laterality } from "@/types/spasm";
 
-// ─── Electrode layout ─────────────────────────────────────────────────────────
-
 const ALL_ELECTRODES = [
   { id: "Fp1", x: 62,  y: 30,  side: "L" },
   { id: "Fp2", x: 88,  y: 30,  side: "R" },
@@ -26,7 +24,6 @@ const ALL_ELECTRODES = [
   { id: "O2",  x: 88,  y: 114, side: "R" },
 ];
 
-// Frontal electrodes activated per laterality
 const ACTIVE_MAP: Record<string, string[]> = {
   R:         ["Fp2", "F4", "F8"],
   L:         ["Fp1", "F3", "F7"],
@@ -34,15 +31,12 @@ const ACTIVE_MAP: Record<string, string[]> = {
   null:      [],
 };
 
-// Focal highlight ellipse per laterality
 const FOCUS_ELLIPSE: Record<string, { cx: number; cy: number; rx: number; ry: number } | null> = {
   R:         { cx: 90, cy: 42, rx: 20, ry: 15 },
   L:         { cx: 60, cy: 42, rx: 20, ry: 15 },
   BILATERAL: { cx: 75, cy: 42, rx: 30, ry: 15 },
   null:      null,
 };
-
-// ─── Brain map ────────────────────────────────────────────────────────────────
 
 function BrainMap({ laterality, asymmetryPct }: { laterality: Laterality; asymmetryPct: number }) {
   const activeIds = ACTIVE_MAP[laterality ?? "null"] ?? [];
@@ -78,12 +72,7 @@ function BrainMap({ laterality, asymmetryPct }: { laterality: Laterality; asymme
   );
 }
 
-// ─── Body diagram ─────────────────────────────────────────────────────────────
-
 function BodyDiagram({ laterality, aiScore }: { laterality: Laterality; aiScore: number }) {
-  // Motor findings are contralateral to the EEG focus (corticospinal tracts
-  // cross): a right-hemisphere EEG focus (laterality "R") predicts left-sided
-  // limb involvement, not right-sided.
   const rightActive = laterality === "L" || laterality === "BILATERAL";
   const leftActive  = laterality === "R" || laterality === "BILATERAL";
   const label       = laterality === "BILATERAL" ? "Bilateral" : laterality === "R" ? "L > R" : laterality === "L" ? "R > L" : "Symmetric";
@@ -113,31 +102,24 @@ function BodyDiagram({ laterality, aiScore }: { laterality: Laterality; aiScore:
   );
 }
 
-// ─── Main component ───────────────────────────────────────────────────────────
-
 export default function PhenotypeAnalysis() {
   const { events, loading, error } = useSpasmData();
 
-  // Use last event as "current" phenotype (most recent is highest id)
   const lastEvent  = events[events.length - 1] ?? null;
   const laterality = lastEvent?.laterality ?? null;
   const spasmType  = lastEvent?.type ?? "FOCAL";
 
-  // Derived stats from all events
   const totalEvents = events.length;
   const rightCount  = events.filter(e => e.laterality === "R").length;
   const leftCount   = events.filter(e => e.laterality === "L").length;
   const asymmetryPct = totalEvents > 0
     ? Math.round(Math.abs(rightCount - leftCount) / totalEvents * 100)
-    : 38; // illustrative default while events are still loading
+    : 38;
 
   const avgConfidence = events.length
     ? Math.round(events.reduce((s, e) => s + e.fusionConfidencePct, 0) / events.length) / 100
-    : 0.61; // illustrative default while events are still loading
+    : 0.61;
 
-  // Concordance: motor findings contralateral to the EEG focus, as expected
-  // from crossed corticospinal tracts — a right-hemisphere focus predicts
-  // left-sided limb involvement, not right-sided.
   const isConcordant = laterality !== null && laterality !== "BILATERAL";
   const concordantText = laterality === "R"
     ? "Right-frontal EEG focus with contralateral left-sided motor involvement."

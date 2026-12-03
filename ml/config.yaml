@@ -1,0 +1,501 @@
+paths:
+  nspack:
+    default: data/eeg.nspack
+    env: NEOSPASM_NSPACK
+  annotations:
+    default: data/annotations.xlsx
+    env: NEOSPASM_ANNOTATIONS
+  outputs:
+    default: outputs
+    env: NEOSPASM_OUTPUTS
+
+outputs:
+  features_cache: cache/features.npz
+  raw_cache: cache/raw.npz
+  ecg_cache: cache/ecg.npz
+  models_dir: models
+  cv_summary: cv_results/cv_summary.json
+  report: reports/results.md
+  figures_dir: figures
+
+random_state: 42
+
+recording:
+  sampling_rate_hz: 200
+  guid: c0d7a9a7-fab6-465f-ac84-4814d7c00192
+  curve_key_format: "NSData/{guid}_NeuroSoft.Curves.Curve.{curve}.nscurve"
+  sample_dtype: float32
+  microvolts_per_unit: 1000000.0
+  scalp_channels:
+    16: FP1
+    17: FP2
+    20: C3
+    24: T3
+    25: T4
+    28: O1
+    29: O2
+    33: FZ
+    35: PZ
+  ear_channels:
+    38: A1
+    39: A2
+  dead_curves:
+    21: C4
+    34: CZ
+  ecg_curve: 37
+  emg_curve: null
+
+annotations:
+  sheet: Sheet1
+  start_column: spasm start
+  end_column: spasm end
+
+class_names: [Non-Spasm, Spasm]
+
+filters:
+  line_noise:
+    frequency_hz: 50.0
+    quality_factor: 30.0
+  eeg_bandpass:
+    low_hz: 1.0
+    high_hz: 48.0
+    order: 4
+  ecg_bandpass:
+    low_hz: 5.0
+    high_hz: 35.0
+    order: 3
+
+windows:
+  window_sec: 1.0
+  step_sec: 0.5
+  pre_spasm_sec: 0.0
+  group_sec: 60
+
+features:
+  epsilon: 1.0e-10
+  bands:
+    delta: [1, 4]
+    theta: [4, 8]
+    alpha: [8, 13]
+    beta: [13, 30]
+    gamma: [30, 45]
+  spectral:
+    welch_nperseg_max: 256
+    total_power_range_hz: [0.5, 48]
+    peak_frequency_range_hz: [0.5, 30]
+  wavelet:
+    name: db4
+    level: 4
+  higuchi_kmax: 10
+  sample_entropy:
+    m: 2
+    r_factor: 0.2
+    max_samples: 100
+  permutation_entropy:
+    order: 3
+    normalize: true
+    epsilon: 1.0e-12
+  pac:
+    filter_order: 4
+    couplings:
+      theta_gamma:
+        phase_hz: [4.0, 8.0]
+        amplitude_hz: [30.0, 45.0]
+      alpha_gamma:
+        phase_hz: [8.0, 13.0]
+        amplitude_hz: [30.0, 45.0]
+
+augmentation:
+  noise_std_fraction: 0.05
+  scale_range: [0.85, 1.15]
+  max_shift_samples: 20
+
+raw_scaler_epsilon: 1.0e-6
+
+ecg:
+  hr_bounds_bpm: [70.0, 220.0]
+  energy_window_sec: 0.12
+  threshold_percentile: 98
+  threshold_factor: 0.35
+  refine_halfwidth_sec: 0.05
+  min_peaks: 3
+  min_intervals: 3
+  trend_halfwidth_sec: 5.0
+  min_trend_samples: 10
+  delta_lag_sec: 10.0
+  hrv_halfwidth_sec: 15.0
+  min_hrv_intervals: 4
+  feature_names:
+    - ecg_hr_inst
+    - ecg_hr_mean10s
+    - ecg_hr_slope10s
+    - ecg_hr_delta10s
+    - ecg_sdnn30s
+    - ecg_rmssd30s
+    - ecg_r_amp
+
+cv:
+  n_splits: 5
+  shuffle: true
+  decision_threshold: 0.5
+
+compute:
+  torch: cuda
+  xgboost: cuda
+  lightgbm: gpu
+  cpu: cpu
+
+smote:
+  k_neighbors: 3
+
+deep_learning:
+  focal_loss:
+    alpha: 0.85
+    gamma: 2.0
+  optimizer:
+    lr: 0.001
+    weight_decay: 0.0001
+  grad_clip_norm: 1.0
+  saved_model_batch_size: 256
+
+inputs:
+  features: Feature-based
+  raw: Raw EEG
+
+models:
+  - key: rf
+    name: 01 Random Forest
+    short_name: 01 RF
+    module: models.rf
+    type: sklearn
+    input: features
+    artifact: model_01_rf.pkl
+    description: Random Forest with SMOTE oversampling inside each CV fold and class_weight='balanced_subsample'.
+    params:
+      n_estimators: 500
+      max_depth: null
+      min_samples_leaf: 2
+      class_weight: balanced_subsample
+      n_jobs: -1
+
+  - key: xgb
+    name: 02 XGBoost
+    short_name: 02 XGB
+    module: models.xgb
+    type: sklearn
+    input: features
+    artifact: model_02_xgb.pkl
+    description: XGBoost gradient boosting with SMOTE inside each CV fold; scale_pos_weight set to the negative/positive ratio of the training labels.
+    params:
+      n_estimators: 500
+      max_depth: 6
+      learning_rate: 0.05
+      subsample: 0.8
+      colsample_bytree: 0.8
+      min_child_weight: 3
+      gamma: 1
+      eval_metric: logloss
+      n_jobs: -1
+
+  - key: lgbm
+    name: 03 LightGBM
+    short_name: 03 LGBM
+    module: models.lgbm
+    type: sklearn
+    input: features
+    artifact: model_03_lgbm.pkl
+    description: LightGBM with is_unbalance=True and SMOTE inside each CV fold. Histogram-based splits.
+    params:
+      n_estimators: 500
+      max_depth: 8
+      num_leaves: 63
+      learning_rate: 0.05
+      subsample: 0.8
+      colsample_bytree: 0.8
+      min_child_samples: 5
+      is_unbalance: true
+      n_jobs: -1
+      verbose: -1
+
+  - key: svm
+    name: 04 SVM RBF
+    short_name: 04 SVM
+    module: models.svm
+    type: sklearn
+    input: features
+    artifact: model_04_svm.pkl
+    description: Support Vector Classifier with RBF kernel and class_weight='balanced', after StandardScaler and SMOTE.
+    params:
+      kernel: rbf
+      C: 10.0
+      gamma: scale
+      class_weight: balanced
+      probability: true
+
+  - key: extratrees
+    name: 05 Extra Trees
+    short_name: 05 ExT
+    module: models.extratrees
+    type: sklearn
+    input: features
+    artifact: model_05_extratrees.pkl
+    description: Extremely Randomized Trees with bootstrap and class_weight='balanced_subsample'; random split thresholds reduce variance.
+    params:
+      n_estimators: 500
+      max_depth: null
+      min_samples_leaf: 1
+      class_weight: balanced_subsample
+      bootstrap: true
+      n_jobs: -1
+
+  - key: mlp
+    name: 06 Deep MLP
+    short_name: 06 MLP
+    module: models.mlp
+    type: sklearn
+    input: features
+    artifact: model_06_mlp.pkl
+    description: Four-hidden-layer MLP (sklearn MLPClassifier) with early stopping and SMOTE inside each CV fold.
+    params:
+      hidden_layer_sizes: [512, 256, 128, 64]
+      activation: relu
+      solver: adam
+      alpha: 0.001
+      batch_size: 64
+      learning_rate: adaptive
+      learning_rate_init: 0.001
+      max_iter: 300
+      early_stopping: true
+      validation_fraction: 0.15
+      n_iter_no_change: 20
+
+  - key: stacking
+    name: 07 Stacking
+    short_name: 07 Stack
+    module: models.stacking
+    type: sklearn
+    input: features
+    artifact: model_07_stacking.pkl
+    description: Stacking ensemble of Random Forest, XGBoost and Extra Trees (each in its own SMOTE pipeline) with a Logistic Regression meta-learner.
+    params:
+      rf:
+        n_estimators: 300
+        class_weight: balanced_subsample
+        n_jobs: -1
+      xgb:
+        n_estimators: 300
+        max_depth: 6
+        learning_rate: 0.05
+        scale_pos_weight: 20
+        eval_metric: logloss
+        n_jobs: -1
+      et:
+        n_estimators: 300
+        class_weight: balanced_subsample
+        n_jobs: -1
+      meta_learner:
+        C: 1.0
+        class_weight: balanced
+        max_iter: 500
+      stacking:
+        cv: 3
+        passthrough: false
+        n_jobs: -1
+
+  - key: voting
+    name: 08 Voting Ensemble
+    short_name: 08 Vote
+    module: models.voting
+    type: sklearn
+    input: features
+    artifact: model_08_voting.pkl
+    description: Soft-voting ensemble of Random Forest, XGBoost, LightGBM and SVM, each in its own SMOTE pipeline. Averages probabilities before thresholding.
+    params:
+      rf:
+        n_estimators: 300
+        class_weight: balanced_subsample
+        n_jobs: -1
+      xgb:
+        n_estimators: 300
+        max_depth: 6
+        learning_rate: 0.05
+        scale_pos_weight: 20
+        eval_metric: logloss
+        n_jobs: -1
+      lgb:
+        n_estimators: 300
+        is_unbalance: true
+        n_jobs: -1
+        verbose: -1
+      svm:
+        kernel: rbf
+        C: 10
+        gamma: scale
+        class_weight: balanced
+        probability: true
+      voting:
+        voting: soft
+        n_jobs: 1
+
+  - key: bilstm
+    name: 09 BiLSTM
+    short_name: 09 BiLSTM
+    module: models.bilstm
+    type: pytorch
+    input: raw
+    artifact: model_09_bilstm.pt
+    description: Two-layer bidirectional LSTM with attention pooling on raw multichannel EEG windows. Focal loss, AdamW, WeightedRandomSampler, spasm-window augmentation. Raw windows scaled per channel with train-fold statistics only.
+    params:
+      architecture:
+        hidden: 128
+        n_layers: 2
+        dropout: 0.4
+        head_hidden: 64
+      training:
+        cv_epochs: 80
+        final_epochs: 100
+        patience: 15
+        batch_size: 32
+        predict_batch_size: 64
+        log_every: 20
+        augmentation_factor: 4
+
+  - key: cnn1d
+    name: 10 1D CNN
+    short_name: 10 CNN
+    module: models.cnn1d
+    type: pytorch
+    input: raw
+    artifact: model_10_cnn1d.pt
+    description: Multi-scale 1D CNN with parallel temporal convolution branches and squeeze-and-excitation channel attention on raw EEG. Focal loss and the same fold-safe raw scaling as the BiLSTM.
+    params:
+      architecture:
+        stem_channels: 64
+        stem_kernel: 7
+        block_channels: [128, 256, 256]
+        branch_kernels: [3, 7, 15, 31]
+        se_reduction: 4
+        pool_size: 2
+        head_hidden: 64
+        dropout: 0.4
+      training:
+        cv_epochs: 80
+        final_epochs: 100
+        patience: 15
+        batch_size: 32
+        predict_batch_size: 64
+        log_every: 20
+        augmentation_factor: 4
+
+  - key: moe
+    name: 11 MoE
+    short_name: 11 MoE
+    module: models.moe
+    type: pytorch
+    input: features
+    artifact: model_11_moe.pt
+    description: Mixture of Experts (expert MLPs with noisy top-k sparse gating) on the standardised feature matrix, with a load-balancing auxiliary loss and feature-space noise augmentation of spasm samples.
+    params:
+      architecture:
+        n_experts: 4
+        k: 2
+        hidden: 128
+        expert_hidden: 64
+        dropout: 0.3
+        gate_noise_std: 1.0
+      training:
+        cv_epochs: 100
+        final_epochs: 120
+        patience: 20
+        batch_size: 64
+        predict_batch_size: 128
+        log_every: 25
+        load_balance_weight: 0.01
+        spasm_copies: 3
+        copy_noise_std_fraction: 0.01
+
+  - key: eegnet
+    name: 12 EEGNet
+    short_name: 12 EEGNet
+    module: models.eegnet
+    type: pytorch
+    input: raw
+    artifact: model_12_eegnet.pt
+    description: EEGNet (Lawhern et al., 2018) with depthwise and separable convolutions designed for EEG. Same fold-safe raw scaling as the BiLSTM.
+    params:
+      architecture:
+        F1: 8
+        D: 2
+        F2: 16
+        temporal_kernel: 64
+        temporal_pool: 4
+        separable_kernel: 16
+        separable_pool: 8
+        dropout: 0.5
+      training:
+        cv_epochs: 80
+        final_epochs: 100
+        patience: 15
+        batch_size: 32
+        predict_batch_size: 64
+        log_every: 20
+        augmentation_factor: 5
+        warm_restarts:
+          T_0: 20
+          T_mult: 2
+
+visualise:
+  rc_params:
+    figure.dpi: 150
+    axes.spines.top: false
+    axes.spines.right: false
+    font.size: 11
+  palette:
+    spasm: "#E05252"
+    non_spasm: "#5B9BD5"
+    best: "#E05252"
+    other: "#5B9BD5"
+    accuracy: "#5B9BD5"
+    f1: "#E05252"
+    roc: "#2ECC71"
+    error_bar: "#333333"
+    baseline: "#AAAAAA"
+    correlation: ["#3171AD", "#FFFFFF", "#C0392B"]
+    confusion: ["#FFFFFF", "#E05252"]
+  band_power_channel: FP1
+  trace_offset: 5
+  top_variance_features: 30
+  top_importance_features: 25
+  importance_model: rf
+  confusion_grid_columns: 4
+  figures:
+    class_distribution:
+      file: 01_class_distribution.png
+      size: [11, 4]
+    raw_windows:
+      file: 02_eeg_sample_spasm_vs_nonspasm.png
+      size: [14, 8]
+    band_power:
+      file: 03_band_power_comparison.png
+      size: [9, 5]
+    feature_correlation:
+      file: 04_feature_correlation_heatmap.png
+      size: [11, 9]
+    model_comparison:
+      file: 05_model_comparison_f1_auc.png
+      size: [16, 6]
+    model_comparison_detailed:
+      file: 06_model_comparison_detailed.png
+      size: [15, 6]
+    confusion_matrices:
+      file: 07_confusion_matrices.png
+      size: [16, 11]
+    roc_curves:
+      file: 08_roc_curves.png
+      size: [9, 8]
+    fold_stability:
+      file: 09_cv_fold_stability.png
+      size: [10, 5]
+    feature_importance:
+      file: 10_feature_importance_rf.png
+      size: [11, 7]

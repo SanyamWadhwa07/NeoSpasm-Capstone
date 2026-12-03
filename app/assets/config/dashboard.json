@@ -1,0 +1,514 @@
+{
+  "patient": {
+    "name": "Patient 01",
+    "sex": "M",
+    "age": "3 mo",
+    "weight": "3.8 kg",
+    "dayOfMonitoring": 1,
+    "etiology": "West Syndrome",
+    "clinician": "Attending clinician",
+    "admitted": "—"
+  },
+  "acuity": "alerting",
+  "iess": {
+    "score": 5.5,
+    "delta": 0.8,
+    "subtitle": "Moderate severity · 23 events · avg gap 10.8s"
+  },
+  "alert": {
+    "secondsAgo": 12,
+    "event": {
+      "id": 22,
+      "time": "11:39:12",
+      "phenotype": "cluster",
+      "side": "R",
+      "duration": 1.0,
+      "description": "Early cluster, 5 events",
+      "confidence": 0.95,
+      "eegConfidence": 0.95,
+      "videoConfidence": 0.9,
+      "fusedConfidence": 0.95,
+      "cluster": 5
+    }
+  },
+  "events": [
+    {
+      "id": 23,
+      "time": "11:39:44",
+      "phenotype": "focal",
+      "side": "R",
+      "duration": 1.5,
+      "description": "Isolated right-frontal spasm",
+      "confidence": 0.86,
+      "eegConfidence": 0.85,
+      "videoConfidence": 0.78,
+      "fusedConfidence": 0.94,
+      "cluster": 3
+    },
+    {
+      "id": 22,
+      "time": "11:39:12",
+      "phenotype": "cluster",
+      "side": "R",
+      "duration": 1.0,
+      "description": "Early cluster, 5 events",
+      "confidence": 0.95,
+      "eegConfidence": 0.85,
+      "videoConfidence": 0.78,
+      "fusedConfidence": 0.94,
+      "cluster": 3
+    },
+    {
+      "id": 21,
+      "time": "11:39:09",
+      "phenotype": "cluster",
+      "side": "R",
+      "duration": 1.0,
+      "description": "Right-sided cluster spasm",
+      "confidence": 0.88,
+      "eegConfidence": 0.85,
+      "videoConfidence": 0.78,
+      "fusedConfidence": 0.94,
+      "cluster": 3
+    },
+    {
+      "id": 20,
+      "time": "11:39:03",
+      "phenotype": "cluster",
+      "side": "B",
+      "duration": 1.0,
+      "description": "Bilateral truncal flexion",
+      "confidence": 0.84,
+      "eegConfidence": 0.85,
+      "videoConfidence": 0.78,
+      "fusedConfidence": 0.94,
+      "cluster": 3
+    },
+    {
+      "id": 19,
+      "time": "11:38:50",
+      "phenotype": "cluster",
+      "side": "R",
+      "duration": 1.5,
+      "description": "Right-arm flexion, cluster tail",
+      "confidence": 0.93,
+      "eegConfidence": 0.85,
+      "videoConfidence": 0.78,
+      "fusedConfidence": 0.94,
+      "cluster": 3
+    },
+    {
+      "id": 18,
+      "time": "11:38:42",
+      "phenotype": "cluster",
+      "side": "R",
+      "duration": 1.5,
+      "description": "Right-arm flexion",
+      "confidence": 0.91,
+      "eegConfidence": 0.85,
+      "videoConfidence": 0.78,
+      "fusedConfidence": 0.94,
+      "cluster": 3
+    },
+    {
+      "id": 17,
+      "time": "11:38:31",
+      "phenotype": "focal",
+      "side": "L",
+      "duration": 1.0,
+      "description": "Left-leg extensor, isolated",
+      "confidence": 0.82,
+      "eegConfidence": 0.85,
+      "videoConfidence": 0.78,
+      "fusedConfidence": 0.94,
+      "cluster": 3
+    },
+    {
+      "id": 16,
+      "time": "11:38:18",
+      "phenotype": "cluster",
+      "side": "R",
+      "duration": 1.5,
+      "description": "Right-sided cluster spasm",
+      "confidence": 0.87,
+      "eegConfidence": 0.85,
+      "videoConfidence": 0.78,
+      "fusedConfidence": 0.94,
+      "cluster": 3
+    },
+    {
+      "id": 15,
+      "time": "11:38:02",
+      "phenotype": "cluster",
+      "side": "B",
+      "duration": 1.0,
+      "description": "Bilateral arm extension",
+      "confidence": 0.83,
+      "eegConfidence": 0.85,
+      "videoConfidence": 0.78,
+      "fusedConfidence": 0.94,
+      "cluster": 3
+    },
+    {
+      "id": 14,
+      "time": "11:37:45",
+      "phenotype": "cluster",
+      "side": "R",
+      "duration": 1.0,
+      "description": "Right-arm extensor",
+      "confidence": 0.89,
+      "eegConfidence": 0.85,
+      "videoConfidence": 0.78,
+      "fusedConfidence": 0.94,
+      "cluster": 3
+    },
+    {
+      "id": 13,
+      "time": "11:37:36",
+      "phenotype": "cluster",
+      "side": "R",
+      "duration": 1.0,
+      "description": "Cluster onset, 3 events/2 min",
+      "confidence": 0.9,
+      "eegConfidence": 0.85,
+      "videoConfidence": 0.78,
+      "fusedConfidence": 0.94,
+      "cluster": 3
+    },
+    {
+      "id": 12,
+      "time": "11:37:24",
+      "phenotype": "focal",
+      "side": "R",
+      "duration": 1.0,
+      "description": "Focal right-frontal onset",
+      "confidence": 0.91,
+      "eegConfidence": 0.85,
+      "videoConfidence": 0.78,
+      "fusedConfidence": 0.94,
+      "cluster": 3
+    },
+    {
+      "id": 11,
+      "time": "11:37:17",
+      "phenotype": "cluster",
+      "side": "R",
+      "duration": 1.0,
+      "description": "Right-lateralised cluster spasm",
+      "confidence": 0.88,
+      "eegConfidence": 0.85,
+      "videoConfidence": 0.78,
+      "fusedConfidence": 0.94,
+      "cluster": 3
+    },
+    {
+      "id": 10,
+      "time": "11:37:02",
+      "phenotype": "diffuse",
+      "duration": 1.0,
+      "description": "Symmetric truncal flexion",
+      "confidence": 0.76,
+      "eegConfidence": 0.85,
+      "videoConfidence": 0.78,
+      "fusedConfidence": 0.94,
+      "cluster": 3
+    },
+    {
+      "id": 9,
+      "time": "11:36:52",
+      "phenotype": "cluster",
+      "side": "B",
+      "duration": 1.0,
+      "description": "Bilateral symmetric spasm",
+      "confidence": 0.85,
+      "eegConfidence": 0.85,
+      "videoConfidence": 0.78,
+      "fusedConfidence": 0.94,
+      "cluster": 3
+    },
+    {
+      "id": 8,
+      "time": "11:36:38",
+      "phenotype": "cluster",
+      "side": "R",
+      "duration": 1.5,
+      "description": "Right-arm flexion, cluster tail",
+      "confidence": 0.94,
+      "eegConfidence": 0.85,
+      "videoConfidence": 0.78,
+      "fusedConfidence": 0.94,
+      "cluster": 3
+    },
+    {
+      "id": 7,
+      "time": "11:36:31",
+      "phenotype": "cluster",
+      "side": "R",
+      "duration": 1.0,
+      "description": "Right-arm extensor, cluster",
+      "confidence": 0.92,
+      "eegConfidence": 0.85,
+      "videoConfidence": 0.78,
+      "fusedConfidence": 0.94,
+      "cluster": 3
+    },
+    {
+      "id": 6,
+      "time": "11:36:17",
+      "phenotype": "cluster",
+      "side": "B",
+      "duration": 1.0,
+      "description": "Symmetric truncal flexion",
+      "confidence": 0.86,
+      "eegConfidence": 0.85,
+      "videoConfidence": 0.78,
+      "fusedConfidence": 0.94,
+      "cluster": 3
+    },
+    {
+      "id": 5,
+      "time": "11:36:07",
+      "phenotype": "cluster",
+      "side": "B",
+      "duration": 1.0,
+      "description": "Bilateral truncal flexion",
+      "confidence": 0.87,
+      "eegConfidence": 0.85,
+      "videoConfidence": 0.78,
+      "fusedConfidence": 0.94,
+      "cluster": 3
+    },
+    {
+      "id": 4,
+      "time": "11:35:56",
+      "phenotype": "cluster",
+      "side": "R",
+      "duration": 1.0,
+      "description": "Truncal flexion with arm extension",
+      "confidence": 0.89,
+      "eegConfidence": 0.85,
+      "videoConfidence": 0.78,
+      "fusedConfidence": 0.94,
+      "cluster": 3
+    },
+    {
+      "id": 3,
+      "time": "11:35:47",
+      "phenotype": "cluster",
+      "side": "R",
+      "duration": 1.0,
+      "description": "Right-arm flexion, cluster",
+      "confidence": 0.9,
+      "eegConfidence": 0.85,
+      "videoConfidence": 0.78,
+      "fusedConfidence": 0.94,
+      "cluster": 3
+    },
+    {
+      "id": 2,
+      "time": "11:35:38",
+      "phenotype": "cluster",
+      "side": "R",
+      "duration": 1.0,
+      "description": "Cluster onset, rapid succession",
+      "confidence": 0.91,
+      "eegConfidence": 0.85,
+      "videoConfidence": 0.78,
+      "fusedConfidence": 0.94,
+      "cluster": 3
+    },
+    {
+      "id": 1,
+      "time": "11:35:22",
+      "phenotype": "focal",
+      "side": "R",
+      "duration": 1.0,
+      "description": "Isolated onset spasm, right-sided",
+      "confidence": 0.88,
+      "eegConfidence": 0.85,
+      "videoConfidence": 0.78,
+      "fusedConfidence": 0.94,
+      "cluster": 3
+    }
+  ],
+  "burden": [
+    {
+      "hour": "00",
+      "count": 0,
+      "phenotype": "focal"
+    },
+    {
+      "hour": "01",
+      "count": 0,
+      "phenotype": "focal"
+    },
+    {
+      "hour": "02",
+      "count": 3,
+      "phenotype": "focal"
+    },
+    {
+      "hour": "03",
+      "count": 1,
+      "phenotype": "focal"
+    },
+    {
+      "hour": "04",
+      "count": 2,
+      "phenotype": "focal"
+    },
+    {
+      "hour": "05",
+      "count": 3,
+      "phenotype": "focal"
+    },
+    {
+      "hour": "06",
+      "count": 0,
+      "phenotype": "focal"
+    },
+    {
+      "hour": "07",
+      "count": 0,
+      "phenotype": "focal"
+    },
+    {
+      "hour": "08",
+      "count": 0,
+      "phenotype": "focal"
+    },
+    {
+      "hour": "09",
+      "count": 1,
+      "phenotype": "focal"
+    },
+    {
+      "hour": "10",
+      "count": 0,
+      "phenotype": "focal"
+    },
+    {
+      "hour": "11",
+      "count": 0,
+      "phenotype": "focal"
+    },
+    {
+      "hour": "12",
+      "count": 0,
+      "phenotype": "diffuse"
+    },
+    {
+      "hour": "13",
+      "count": 3,
+      "phenotype": "diffuse"
+    },
+    {
+      "hour": "14",
+      "count": 4,
+      "phenotype": "diffuse"
+    },
+    {
+      "hour": "15",
+      "count": 5,
+      "phenotype": "diffuse"
+    },
+    {
+      "hour": "16",
+      "count": 0,
+      "phenotype": "diffuse"
+    },
+    {
+      "hour": "17",
+      "count": 0,
+      "phenotype": "diffuse"
+    },
+    {
+      "hour": "18",
+      "count": 0,
+      "phenotype": "diffuse"
+    },
+    {
+      "hour": "19",
+      "count": 0,
+      "phenotype": "diffuse"
+    },
+    {
+      "hour": "20",
+      "count": 0,
+      "phenotype": "diffuse"
+    },
+    {
+      "hour": "21",
+      "count": 1,
+      "phenotype": "diffuse"
+    },
+    {
+      "hour": "22",
+      "count": 0,
+      "phenotype": "diffuse"
+    },
+    {
+      "hour": "23",
+      "count": 0,
+      "phenotype": "diffuse"
+    }
+  ],
+  "notifications": [
+    {
+      "icon": "alert",
+      "tone": "red",
+      "title": "Spasm cluster detected",
+      "body": "Event #22 — 95% fusion confidence · right-sided cluster",
+      "time": "11:39",
+      "read": false
+    },
+    {
+      "icon": "wave",
+      "tone": "amber",
+      "title": "EEG artifact detected",
+      "body": "T3–T4 leads — impedance spike. Check electrode contact.",
+      "time": "11:30",
+      "read": false
+    },
+    {
+      "icon": "brain",
+      "tone": "blue",
+      "title": "Model update applied",
+      "body": "Fusion model v2.4.1 — improved neonatal EEG sensitivity",
+      "time": "11:00",
+      "read": true
+    },
+    {
+      "icon": "check",
+      "tone": "green",
+      "title": "ACTH dose administered",
+      "body": "Logged by attending clinician · 150 IU/m²",
+      "time": "09:00",
+      "read": true
+    }
+  ],
+  "phenotype": {
+    "focality": "right-frontal",
+    "eegLateralization": "R frontal dominance",
+    "asymmetryIdx": 0.61,
+    "motorLateralization": "R > L",
+    "leftIntensity": 0.35,
+    "rightIntensity": 0.85,
+    "concordanceNote": "Right-frontal EEG focus aligned with right-lateralized motor response."
+  },
+  "monitoring": {
+    "eegAsset": "assets/eeg/eeg_data.bin",
+    "videoAsset": "assets/video/monitor.mp4",
+    "eegChannels": 14,
+    "eegSampleRateHz": 200,
+    "recordingLength": "13:57",
+    "videoFps": 25,
+    "videoWidth": 346,
+    "videoHeight": 540,
+    "videoLoop": "0:15",
+    "cameraLabel": "CAM-01",
+    "fusionAlerting": 0.94,
+    "fusionIdle": 0.12,
+    "fusionThreshold": 0.7
+  }
+}

@@ -1,33 +1,32 @@
 "use client";
 import { useSpasmData } from "@/lib/use-spasm-data";
+import dashboard from "@/config/dashboard.json";
 
 export default function PatientCard() {
   const { summary, loading } = useSpasmData();
   const patient = summary?.patient;
   const exam    = summary?.exam;
 
-  // Format exam date as "Jan 13" style
   const admitDate = exam?.date
     ? new Date(exam.date).toLocaleDateString("en-US", { month: "short", day: "numeric" })
     : "—";
 
   const fields = [
-    { label: "Etiology",  value: patient?.etiology  ?? "Structural (R MCD)", priority: true },
-    { label: "Clinician", value: patient?.clinician  ?? "Attending clinician", priority: true },
+    { label: "Etiology",  value: patient?.etiology  ?? dashboard.patient.etiology, priority: true },
+    { label: "Clinician", value: patient?.clinician  ?? dashboard.patient.clinician, priority: true },
     { label: "Admitted",  value: admitDate,                                   priority: false },
-    { label: "Weight",    value: patient?.weightKg ? `${patient.weightKg} kg` : "7.2 kg", priority: false },
+    { label: "Weight",    value: patient?.weightKg ? `${patient.weightKg} kg` : `${dashboard.patient.weightKg} kg`, priority: false },
   ];
 
-  const sexLabel  = patient?.sex === "F" ? "F" : patient?.sex === "M" ? "M" : "F";
-  const ageLabel  = patient?.ageMonths ? `${patient.ageMonths} mo` : "6 mo";
-  const dayLabel  = patient?.dayOfAdmission ? `Day ${patient.dayOfAdmission}` : "Day 3";
-  const nameLabel = loading ? "Loading…" : (patient?.name ?? "Patient 01");
-  const idLabel   = patient?.id ?? "00482-A";
+  const sexLabel  = patient?.sex === "F" ? "F" : patient?.sex === "M" ? "M" : dashboard.patient.sex;
+  const ageLabel  = patient?.ageMonths ? `${patient.ageMonths} mo` : `${dashboard.patient.ageMonths} mo`;
+  const dayLabel  = patient?.dayOfAdmission ? `Day ${patient.dayOfAdmission}` : `Day ${dashboard.patient.dayOfAdmission}`;
+  const nameLabel = loading ? "Loading…" : (patient?.name ?? dashboard.patient.name);
+  const idLabel   = patient?.id ?? dashboard.patient.id;
 
   return (
     <div className="card flex items-center gap-0 overflow-hidden">
       <div className="flex flex-wrap sm:flex-nowrap items-center gap-4 px-4 py-3.5 flex-1 min-w-0">
-        {/* Avatar + name */}
         <div className="flex items-center gap-3 flex-shrink-0">
           <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0"
             style={{ background: "var(--red-light)", border: "1px solid var(--red-border)" }}>
@@ -51,10 +50,8 @@ export default function PatientCard() {
           </div>
         </div>
 
-        {/* Divider */}
         <div className="hidden sm:block h-8 w-px flex-shrink-0" style={{ background: "var(--border)" }} />
 
-        {/* Info fields */}
         <div className="flex items-center gap-5 flex-wrap flex-1 min-w-0">
           {fields.map((f) => (
             <div key={f.label} className={`flex-shrink-0 ${f.priority ? "" : "hidden md:block"}`}>
@@ -64,7 +61,6 @@ export default function PatientCard() {
           ))}
         </div>
 
-        {/* Status badge */}
         <div className="flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-lg flex-shrink-0"
           style={{ background: "var(--red-light)", color: "var(--red)", border: "1px solid var(--red-border)" }}>
           <span className="hidden sm:inline">Active Monitoring</span>

@@ -1,15 +1,16 @@
 "use client";
 import { motion } from "framer-motion";
 import { useSpasmData } from "@/lib/use-spasm-data";
+import dashboard from "@/config/dashboard.json";
 
 export default function IESSSeverity() {
   const { summary, loading } = useSpasmData();
 
   const severity  = summary?.severity;
-  const score     = severity?.score     ?? 7.2;
-  const delta     = severity?.delta24h  ?? 0.8;
-  const interp    = severity?.interpretation ?? "-"; // fallback was: "Rising burden driven by right-frontal cluster. Consider escalation of current regimen."
-  const filled    = Math.round(score); // how many bars to fill red
+  const score     = severity?.score     ?? dashboard.fallback.severityScore;
+  const delta     = severity?.delta24h  ?? dashboard.severity.delta24h;
+  const interp    = severity?.interpretation ?? "-";
+  const filled    = Math.round(score);
 
   const radius = 52;
   const circ   = 2 * Math.PI * radius;
@@ -35,7 +36,6 @@ export default function IESSSeverity() {
           </div>
         </div>
 
-        {/* Gauge */}
         <div className="relative w-28 h-28 flex-shrink-0">
           <svg width="112" height="112" viewBox="0 0 112 112" className="-rotate-90">
             <circle cx="56" cy="56" r={radius} fill="none" stroke="var(--border)" strokeWidth="10" />
@@ -74,7 +74,6 @@ export default function IESSSeverity() {
         {interp}
       </p>
 
-      {/* Segment bars — filled based on real score */}
       <div className="flex gap-1">
         {Array.from({ length: 10 }, (_, i) => (
           <motion.div key={i}

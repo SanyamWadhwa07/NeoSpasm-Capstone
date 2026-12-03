@@ -45,10 +45,6 @@
   color-scheme: light;
 }
 
-/* Dark mode — same token names, dark values. Applied via [data-theme="dark"]
-   (set by the toggle in TopBar, persisted to localStorage) rather than only
-   prefers-color-scheme, so clinicians get explicit manual control. The light
-   :root block above is untouched. */
 :root[data-theme="dark"] {
   --card-bg: #131A27;
   --page-bg: #0B0F17;
@@ -133,12 +129,6 @@ body {
   background-size: 20px 20px;
 }
 
-/* Dashboard bento grid — mobile stacks in DOM (priority) order. Desktop splits
-   into two independent vertical stacks (left: alert + IESS/burden + events,
-   right: live monitoring + phenotype) rather than spanning shared grid rows —
-   spanning rows previously forced Live Monitoring's real height to line up
-   with two unrelated cards' combined height, leaving empty space whenever it
-   didn't match. Each column now sizes purely from its own content. */
 .dashboard-bento {
   display: grid;
   grid-template-columns: 1fr;

@@ -1,6 +1,4 @@
 "use client";
-// lib/use-spasm-data.ts
-// Drop-in React hook for any client component needing real spasm data.
 
 import { useEffect, useState } from "react";
 import type { SpasmEvent, SpasmSummary, SpasmCluster, TimelineBucket } from "@/types/spasm";
@@ -40,7 +38,6 @@ export function useSpasmData(options: { from?: number; to?: number } = {}): Resu
         });
       })
       .catch((err: Error) => setState((p) => ({ ...p, loading: false, error: err.message })));
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [options.from, options.to]);
 
   return state;

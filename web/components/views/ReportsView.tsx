@@ -2,16 +2,10 @@
 import { useState } from "react";
 import jsPDF from "jspdf";
 import { useSpasmData } from "@/lib/use-spasm-data";
+import dashboard from "@/config/dashboard.json";
 import type { SpasmEvent } from "@/types/spasm";
 
-const reports = [
-  { id: "RPT-2022-0113-01", title: "Daily Clinical Summary",    patient: "Patient 01", date: "Jan 13 · 06:04", status: "Ready",    pages: 4,  format: "PDF", author: "Auto-generated" },
-  { id: "RPT-2022-0113-02", title: "Seizure Burden Report",     patient: "Patient 01", date: "Jan 13 · 08:00", status: "Ready",    pages: 6,  format: "PDF", author: "Attending clinician" },
-  { id: "RPT-2022-0113-03", title: "EEG Phenotype Analysis",    patient: "Patient 01", date: "Jan 13 · 10:00", status: "Ready",    pages: 3,  format: "PDF", author: "Auto-generated" },
-  { id: "RPT-2022-0113-04", title: "Weekly Trend Summary",      patient: "Patient 01", date: "Jan 13 · 12:00", status: "Ready",    pages: 8,  format: "PDF", author: "Attending clinician" },
-  { id: "RPT-2022-0112-01", title: "Medication Response Log",   patient: "Patient 01", date: "Jan 12 · 14:00", status: "Archived", pages: 5,  format: "PDF", author: "Attending clinician" },
-  { id: "RPT-2022-0111-01", title: "Admission Baseline EEG",    patient: "Patient 01", date: "Jan 11 · 09:00", status: "Archived", pages: 10, format: "PDF", author: "Auto-generated" },
-];
+const reports = dashboard.reports;
 
 const sections = [
   { key: "summary",   label: "Executive Summary" },
@@ -22,11 +16,7 @@ const sections = [
   { key: "meds",      label: "Medication Response" },
 ];
 
-const meds = [
-  { name: "ACTH",       dose: "40 IU/m²/day",  start: "Day 1", response: "Response under evaluation", status: "Active" },
-  { name: "Vigabatrin", dose: "100 mg/kg/day",  start: "Day 2", response: "Augmentation ongoing",    status: "Active" },
-  { name: "Pyridoxine", dose: "100 mg/day",     start: "Day 1", response: "No isolated response",    status: "Discontinued" },
-];
+const meds = dashboard.medications;
 
 function generatePDF(
   selectedSections: Set<string>,
@@ -65,8 +55,6 @@ function generatePDF(
   const setDraw      = (c: [number,number,number]) => doc.setDrawColor(c[0], c[1], c[2]);
   const setTextColor = (c: [number,number,number]) => doc.setTextColor(c[0], c[1], c[2]);
 
-  // Truncates to fit maxWidth (mm) under the currently-set font, unlike a fixed
-  // character-count slice which overflows once glyphs run wider than expected.
   function truncateToWidth(text: string, maxWidth: number): string {
     if (doc.getTextWidth(text) <= maxWidth) return text;
     let lo = 0, hi = text.length;
@@ -78,7 +66,6 @@ function generatePDF(
     return text.slice(0, lo) + "…";
   }
 
-  // Header bar
   setFill(colors.navy);
   doc.rect(0, 0, W, 28, "F");
   setTextColor(colors.white);
@@ -105,7 +92,6 @@ function generatePDF(
 
   y = 36;
 
-  // Patient strip — real data
   const stripH = 24;
   setFill(colors.light);
   setDraw(colors.border);
@@ -121,19 +107,17 @@ function generatePDF(
   doc.setFont("helvetica", "normal");
   doc.setFontSize(7.5);
   setTextColor(colors.gray);
-  doc.text(`Female · 6 months · West Syndrome (IESS)`, margin + 8, y + 14);
+  doc.text(`${dashboard.patient.sexLabel} · ${dashboard.patient.ageMonths} months · ${dashboard.patient.diagnosis}`, margin + 8, y + 14);
 
   const infoCols = [
     { label: "MRN",             val: patientId },
     { label: "Exam Date",       val: new Date(examDate).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) },
-    { label: "Day",             val: "Day 3" },
+    { label: "Day",             val: `Day ${dashboard.patient.dayOfAdmission}` },
     { label: "Lead Clinician",  val: clinician },
     { label: "EEG Channels",    val: String(eegChannels) },
-    { label: "Ward",            val: "PICU · 3B-04" },
+    { label: "Ward",            val: `${dashboard.site.ward} · ${dashboard.site.bed}` },
   ];
   const colW = (contentW - 60) / 3;
-  // Two label+value rows, spaced far enough apart that row 1's value and row
-  // 2's label don't crowd each other (they used to sit ~2mm apart).
   infoCols.forEach((col, i) => {
     const cx = margin + 60 + (i % 3) * colW;
     const cy = y + (i < 3 ? 7 : 17);
@@ -149,7 +133,6 @@ function generatePDF(
 
   y += stripH + 8;
 
-  // IESS banner — real score
   setFill(colors.red);
   doc.roundedRect(margin, y, contentW, 14, 2, 2, "F");
   setTextColor(colors.white);
@@ -179,7 +162,6 @@ function generatePDF(
     if (y + needed > 270) { doc.addPage(); y = 20; }
   }
 
-  // EXECUTIVE SUMMARY
   if (selectedSections.has("summary")) {
     checkPage(50);
     sectionHeader("EXECUTIVE SUMMARY");
@@ -188,16 +170,13 @@ function generatePDF(
     const clusterCount = events.filter(e => e.type === "CLUSTER").length;
 
     const summaryText = [
-      `${patientName} is a 6-month-old female admitted on Day 3 with infantile epileptic spasm syndrome (IESS). The IESS severity score is ${iessScore}/10, with ${totalSpasms} spasms recorded in this EEG session (${burden}% recording burden).`,
+      `${patientName} is a ${dashboard.patient.ageMonths}-month-old ${dashboard.patient.sexLabel.toLowerCase()} admitted on Day ${dashboard.patient.dayOfAdmission} with infantile epileptic spasm syndrome (IESS). The IESS severity score is ${iessScore}/10, with ${totalSpasms} spasms recorded in this EEG session (${burden}% recording burden).`,
       `${clusterCount} cluster-type and ${focalCount} focal spasms were detected. The predominant phenotype is right-frontal with concordant EEG focality. Average inter-spasm interval was ${events.length > 1 ? events[1].interSpasmInterval ?? "—" : "—"}s; these spasms recurred in rapid succession.`,
       `Patient is currently on ACTH and Vigabatrin per standard IESS protocol. Response has not yet been quantified from this single recording session; continued monitoring and possible dose adjustment are recommended. ${iessInterp}`,
     ];
 
     summaryText.forEach(para => {
       checkPage(20);
-      // Font must be set BEFORE splitTextToSize — it wraps using whatever
-      // font/size is currently active, so measuring at one size and then
-      // drawing at another lets the widest lines run past contentW.
       setTextColor(colors.text);
       doc.setFont("helvetica", "normal");
       doc.setFontSize(8.5);
@@ -232,7 +211,6 @@ function generatePDF(
     y += 22;
   }
 
-  // EVENT LOG — real events
   if (selectedSections.has("events")) {
     checkPage(60);
     sectionHeader("EVENT LOG");
@@ -253,7 +231,6 @@ function generatePDF(
     cols.forEach(c => doc.text(c.label, c.x, y + 4.8));
     y += 8;
 
-    // Use real events (newest first)
     const eventsToShow = [...events].reverse().slice(0, 20);
     eventsToShow.forEach((ev, i) => {
       checkPage(8);
@@ -292,7 +269,6 @@ function generatePDF(
     y += 4;
   }
 
-  // MEDICATION RESPONSE
   if (selectedSections.has("meds")) {
     checkPage(45);
     sectionHeader("MEDICATION RESPONSE");
@@ -325,7 +301,6 @@ function generatePDF(
     });
   }
 
-  // Footer
   const pageCount = doc.getNumberOfPages();
   for (let i = 1; i <= pageCount; i++) {
     doc.setPage(i);
@@ -363,15 +338,15 @@ export default function ReportsView() {
       generatePDF(
         selectedSections,
         period,
-        summary?.patient?.name        ?? "Patient 01",
-        summary?.patient?.id          ?? "00482-A",
-        summary?.totalSpasms          ?? 23,
-        summary?.spasmBurdenPercent   ?? 3.05,
-        summary?.severity?.score      ?? 5.5,
-        summary?.severity?.interpretation ?? "Moderate spasm burden.",
-        summary?.patient?.clinician   ?? "Attending clinician",
-        summary?.exam?.date           ?? "2022-01-13T06:04:24Z",
-        summary?.exam?.eegChannels    ?? 50,
+        summary?.patient?.name        ?? dashboard.patient.name,
+        summary?.patient?.id          ?? dashboard.patient.id,
+        summary?.totalSpasms          ?? dashboard.fallback.totalSpasms,
+        summary?.spasmBurdenPercent   ?? dashboard.fallback.spasmBurdenPercent,
+        summary?.severity?.score      ?? dashboard.fallback.severityScore,
+        summary?.severity?.interpretation ?? dashboard.fallback.interpretation,
+        summary?.patient?.clinician   ?? dashboard.patient.clinician,
+        summary?.exam?.date           ?? dashboard.fallback.examDate,
+        summary?.exam?.eegChannels    ?? dashboard.fallback.eegChannels,
         events,
       );
     } finally {
@@ -385,13 +360,12 @@ export default function ReportsView() {
         <div>
           <h1 className="text-xl font-semibold" style={{ color: "var(--text-primary)", letterSpacing: "-0.02em" }}>Reports</h1>
           <p className="text-sm mt-0.5" style={{ color: "var(--text-secondary)" }}>
-            {summary?.patient?.name ?? "Patient 01"} · MRN {summary?.patient?.id ?? "00482-A"}
+            {summary?.patient?.name ?? dashboard.patient.name} · MRN {summary?.patient?.id ?? dashboard.patient.id}
           </p>
         </div>
       </div>
 
       <div className="grid grid-cols-12 gap-5">
-        {/* Generate panel */}
         <div className="col-span-12 xl:col-span-4 space-y-4">
           <div className="card p-5">
             <div className="label mb-4">Generate New Report</div>
@@ -463,7 +437,6 @@ export default function ReportsView() {
           </div>
         </div>
 
-        {/* Report list */}
         <div className="col-span-12 xl:col-span-8">
           <div className="card overflow-hidden">
             <div className="px-5 py-4" style={{ borderBottom: "1px solid var(--border)" }}>

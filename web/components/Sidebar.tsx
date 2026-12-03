@@ -1,5 +1,6 @@
 "use client";
 import { useSpasmData } from "@/lib/use-spasm-data";
+import dashboard from "@/config/dashboard.json";
 import type { NavId } from "@/app/page";
 
 const nav = [
@@ -44,8 +45,7 @@ export default function Sidebar({
 }) {
   const { summary } = useSpasmData();
 
-  // Real values from API
-  const doctorName  = summary?.patient?.clinician ?? "Attending clinician";
+  const doctorName  = summary?.patient?.clinician ?? dashboard.patient.clinician;
   const totalSpasms = summary?.totalSpasms ?? 0;
   const initials    = doctorName.replace("Dr. ", "").split(" ").map((n: string) => n[0]).join("").slice(0, 2).toUpperCase();
 
@@ -61,7 +61,6 @@ export default function Sidebar({
       }`}
       style={{ background: "var(--sidebar-bg)", borderRight: "1px solid var(--sidebar-border)" }}
     >
-      {/* Logo */}
       <div className="px-5 pt-6 pb-5" style={{ borderBottom: "1px solid var(--sidebar-border)" }}>
         <div className="flex items-center gap-3">
           <div className="relative w-8 h-8 flex-shrink-0">
@@ -85,8 +84,6 @@ export default function Sidebar({
         </div>
       </div>
 
-      {/* Ward chip — only one ward exists in this dataset, so it's a real
-          shortcut into the patient roster rather than a fake ward switcher. */}
       <div className="px-4 py-3" style={{ borderBottom: "1px solid var(--sidebar-border)" }}>
         <button onClick={() => handleNav("patients")}
           className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left transition-all"
@@ -98,8 +95,8 @@ export default function Sidebar({
             </svg>
           </div>
           <div className="flex-1 min-w-0">
-            <div className="text-[12px] font-semibold truncate" style={{ color: "rgba(255,255,255,0.85)" }}>PICU · Ward 3B</div>
-            <div className="text-[10px]" style={{ color: "rgba(255,255,255,0.35)" }}>4 active patients</div>
+            <div className="text-[12px] font-semibold truncate" style={{ color: "rgba(255,255,255,0.85)" }}>{dashboard.site.ward}</div>
+            <div className="text-[10px]" style={{ color: "rgba(255,255,255,0.35)" }}>{dashboard.site.activePatientsLabel}</div>
           </div>
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.3)" strokeWidth="2.5" strokeLinecap="round">
             <path d="M9 18l6-6-6-6"/>
@@ -107,7 +104,6 @@ export default function Sidebar({
         </button>
       </div>
 
-      {/* Nav groups */}
       <nav className="flex-1 px-3 py-4 space-y-5 overflow-y-auto">
         {nav.map((group) => (
           <div key={group.group}>
@@ -130,7 +126,6 @@ export default function Sidebar({
                   >
                     <NavIcon d={item.icon} polyline={item.polyline} />
                     <span className="flex-1">{item.label}</span>
-                    {/* Real event count badge on Events nav item */}
                     {item.badge && totalSpasms > 0 && (
                       <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full"
                         style={{ background: "rgba(217,48,37,0.3)", color: "#FF7070" }}>
@@ -145,8 +140,6 @@ export default function Sidebar({
         ))}
       </nav>
 
-      {/* Bottom — Settings routes to Alert Config, the closest real settings
-          screen this app has; Help & Docs routes to the real in-app docs page. */}
       <div className="px-3 pb-4 pt-3 space-y-0.5" style={{ borderTop: "1px solid var(--sidebar-border)" }}>
         <button onClick={() => handleNav("alerts")}
           className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all"
@@ -171,7 +164,6 @@ export default function Sidebar({
           Help &amp; Docs
         </button>
 
-        {/* User — real doctor name */}
         <div className="flex items-center gap-3 px-3 pt-3 mt-1" style={{ borderTop: "1px solid var(--sidebar-border)" }}>
           <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 text-xs font-bold text-white"
             style={{ background: "linear-gradient(135deg, #2563EB, #1D4ED8)" }}>

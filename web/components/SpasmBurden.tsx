@@ -1,11 +1,7 @@
 "use client";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
 import { useSpasmData } from "@/lib/use-spasm-data";
-
-// 7D/30D tabs removed: only one real recording session exists in spasm-data.ts,
-// so there is no real week/month history to show.
-// const data7d = [ /* mock, removed */ ];
-// const data30d = [ /* mock, removed */ ];
+import dashboard from "@/config/dashboard.json";
 
 const CustomTooltip = ({ active, payload, label }: {
   active?: boolean;
@@ -32,17 +28,14 @@ const CustomTooltip = ({ active, payload, label }: {
 export default function SpasmBurden() {
   const { timeline, summary, loading } = useSpasmData();
 
-  // Convert real timeline buckets into chart format for 24H tab
-  // focal = FOCAL+CLUSTER spasms, diffuse = DIFFUSE spasms
   const data24h = timeline.map((b) => ({
     time:    b.label,
-    focal:   b.count,   // all spasms in this bucket
-    diffuse: 0,         // diffuse breakdown not in timeline; shown as 0
+    focal:   b.count,
+    diffuse: 0,
   }));
 
-  // Explicit IST (Asia/Kolkata, UTC+5:30) — matches the recording site, not the browser's TZ.
   const totalLabel = summary
-    ? `${summary.totalSpasms} events · peak ${summary.exam.date ? new Date(summary.exam.date).toLocaleTimeString("en-US", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" }) : "—"}`
+    ? `${summary.totalSpasms} events · peak ${summary.exam.date ? new Date(summary.exam.date).toLocaleTimeString("en-US", { timeZone: dashboard.exam.timeZone, hour: "2-digit", minute: "2-digit" }) : "—"}`
     : "Loading…";
 
   return (
@@ -52,14 +45,13 @@ export default function SpasmBurden() {
           <div className="label mb-1">Spasm Burden</div>
           <div className="flex items-baseline gap-2">
             <span className="metric text-2xl">
-              {loading ? "…" : summary?.totalSpasms ?? 21}
+              {loading ? "…" : summary?.totalSpasms ?? dashboard.fallback.totalSpasms}
             </span>
             <span className="text-xs" style={{ color: "var(--text-muted)" }}>
               events · burden {summary?.spasmBurdenPercent ?? 0}%
             </span>
           </div>
         </div>
-        {/* 7D/30D tab switcher removed — no real history to switch to */}
       </div>
 
       <div className="h-32 min-w-0">

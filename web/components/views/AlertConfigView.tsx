@@ -1,27 +1,11 @@
 "use client";
 import { useState } from "react";
+import dashboard from "@/config/dashboard.json";
 
 export default function AlertConfigView() {
-  const [thresholds, setThresholds] = useState({
-    iessAlert: 6.0,
-    iessWarning: 4.0,
-    clusterCount: 3,
-    impedanceMax: 30,
-    minConf: 80,
-  });
-  const [notifications, setNotifications] = useState({
-    clinicianPage: true,
-    emailAlert: true,
-    smsAlert: false,
-    inAppAlert: true,
-  });
-  const [escalationRules, setEscalationRules] = useState([
-    { label: "Auto-page if IESS > alert threshold", enabled: true },
-    { label: "Escalate to attending if unacknowledged > 5 min", enabled: true },
-    { label: "Night mode: reduce non-urgent notifications (22:00-06:00)", enabled: false },
-    { label: "Bundle notifications within 60 sec window", enabled: true },
-    { label: "Auto-generate summary after cluster event", enabled: true },
-  ]);
+  const [thresholds, setThresholds] = useState(dashboard.alerts.thresholds);
+  const [notifications, setNotifications] = useState(dashboard.alerts.channels);
+  const [escalationRules, setEscalationRules] = useState(dashboard.alerts.escalationRules);
   const [saved, setSaved] = useState(false);
 
   function toggleRule(i: number) {
@@ -38,7 +22,7 @@ export default function AlertConfigView() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-xl font-semibold" style={{ color: "var(--text-primary)", letterSpacing: "-0.02em" }}>Alert Configuration</h1>
-          <p className="text-sm mt-0.5" style={{ color: "var(--text-secondary)" }}>Baby R. · MRN 00482-A · Customize thresholds and escalation rules</p>
+          <p className="text-sm mt-0.5" style={{ color: "var(--text-secondary)" }}>{dashboard.patient.name} · MRN {dashboard.patient.id} · Customize thresholds and escalation rules</p>
         </div>
         <button onClick={handleSave}
           className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold text-white transition-all"
@@ -50,7 +34,6 @@ export default function AlertConfigView() {
       </div>
 
       <div className="grid grid-cols-12 gap-5">
-        {/* Threshold config */}
         <div className="col-span-12 xl:col-span-8 space-y-5">
           <div className="card p-5">
             <div className="label mb-4">Severity Thresholds</div>
@@ -86,7 +69,6 @@ export default function AlertConfigView() {
             ))}
           </div>
 
-          {/* Escalation rules */}
           <div className="card p-5">
             <div className="label mb-4">Escalation Rules</div>
             {escalationRules.map((rule, i) => (
@@ -105,14 +87,13 @@ export default function AlertConfigView() {
           </div>
         </div>
 
-        {/* Notification channels */}
         <div className="col-span-12 xl:col-span-4 space-y-4">
           <div className="card p-5">
             <div className="label mb-4">Notification Channels</div>
             {[
-              { key: "clinicianPage" as const, label: "Clinician Page", sub: "Attending clinician via pager", icon: "M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.12 12a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3 1.22h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.09 8.2a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 21 16z" },
-              { key: "emailAlert" as const, label: "Email Alert", sub: "clinician@hospital.org", icon: "M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2zM22 6l-10 7L2 6" },
-              { key: "smsAlert" as const, label: "SMS Alert", sub: "+91 98765 XXXXX", icon: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" },
+              { key: "clinicianPage" as const, label: "Clinician Page", sub: dashboard.alerts.contacts.pager, icon: "M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.12 12a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3 1.22h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.09 8.2a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 21 16z" },
+              { key: "emailAlert" as const, label: "Email Alert", sub: dashboard.alerts.contacts.email, icon: "M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2zM22 6l-10 7L2 6" },
+              { key: "smsAlert" as const, label: "SMS Alert", sub: dashboard.alerts.contacts.sms, icon: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" },
               { key: "inAppAlert" as const, label: "In-App Alert", sub: "Dashboard notification", icon: "M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0" },
             ].map(ch => (
               <div key={ch.key} className="flex items-center gap-3 py-3"
@@ -138,7 +119,6 @@ export default function AlertConfigView() {
             ))}
           </div>
 
-          {/* Alert preview */}
           <div className="card p-4">
             <div className="label mb-3">Current Alert State</div>
             <div className="space-y-2">

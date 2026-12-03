@@ -1,6 +1,3 @@
-// app/api/spasms/summary/route.ts
-// GET /api/spasms/summary  — lightweight stats-only endpoint for dashboard cards
-
 import { NextResponse } from "next/server";
 import { getSpasmData } from "@/lib/spasm-data";
 

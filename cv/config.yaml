@@ -1,0 +1,386 @@
+paths:
+  data_root_env: CV_DATA_ROOT
+  work_dir_env: CV_WORK_DIR
+  default_data_root: data
+  default_work_dir: runs
+  videos_subdir: ground truths/input videos
+  labels_subdir: ground truths/actual outputs
+  video_extension: .mp4
+  label_extension: .csv
+  hf_cache_subdir: hf_cache
+
+data:
+  label_columns: [start time, end time]
+  same_patient:
+    vid02: vid01
+  event_csv_decimals: 1
+  fallback_source_fps: 30.0
+
+plots:
+  dpi: 130
+  font_size: 9
+  title_size: 9
+  line_width: 2
+  label_alpha: 0.22
+  colors:
+    primary: "#2a78d6"
+    label: "#eb6834"
+    ink: "#0b0b0b"
+    muted: "#52514e"
+    grid: "#e4e3df"
+    series: ["#2a78d6", "#eb6834", "#1baf7a"]
+  timeline:
+    width: 12
+    row_height: 1.9
+    ylim: [-0.12, 1.02]
+    detection_y: -0.07
+    detection_width: 5
+  panel_size: [10, 3.2]
+  square_size: [5, 5]
+  froc_size: [7.5, 4.6]
+  curves_size: [11, 4]
+  frame_grid:
+    columns: 7
+    cell_size: [2, 2.2]
+  window_counts:
+    min_width: 8
+    width_per_video: 0.5
+    height: 8
+
+videomae:
+  run_name: videomae_lora_v1
+  seed: 42
+  device: auto
+  frames:
+    target_fps: 8
+    image_size: 224
+    cache_dir_template: "frames_{fps}fps_{size}"
+  windows:
+    num_frames: 16
+    stride_frames: 4
+    label_rule: fraction
+    positive_overlap: 0.5
+    exclude_ambiguous: true
+  eval_skip: [vid01]
+  folds:
+    n_folds: 6
+  model:
+    name: MCG-NJU/videomae-base-finetuned-kinetics
+    positive_label: spasm
+    gradient_checkpointing: false
+    lora:
+      r: 16
+      alpha: 32
+      dropout: 0.1
+      target_modules: [query, value, dense]
+      bias: none
+  normalization:
+    mean: [0.485, 0.456, 0.406]
+    std: [0.229, 0.224, 0.225]
+  augmentation:
+    temporal_jitter_frames: 2
+    crop_scale: [0.7, 1.0]
+    hflip_prob: 0.5
+    vflip_prob: 0.5
+    max_rot90: 3
+    contrast: [0.75, 1.25]
+    brightness: [0.75, 1.25]
+  training:
+    epochs: 8
+    samples_per_epoch: 800
+    pos_fraction: 0.35
+    effective_batch: 4
+    batch_size: null
+    auto_batch:
+      min_gpu_gb: 6
+      large: 4
+      small: 2
+    lr: 3.0e-4
+    weight_decay: 0.05
+    warmup_fraction: 0.1
+    grad_clip: 1.0
+    num_workers: 0
+    mixed_precision: true
+    eval_batch_multiplier: 2
+    tta_hflip: true
+  events:
+    merge_gap_s: 1.0
+    min_event_s: 0.5
+    match_tolerance_s: 1.0
+    mad_scale: 1.4826
+    mad_floor: 0.05
+    peak_rel_height: 0.5
+    threshold_sweep: {start: 0.1, stop: 0.96, step: 0.05, decimals: 2}
+    rules:
+      global:
+        title: global threshold
+        parameter: 0.5
+        sweep: {start: 0.05, stop: 0.99, step: 0.05, decimals: 2}
+      zscore:
+        title: per-video z-score
+        parameter: 3.0
+        sweep: {start: 1.0, stop: 8.01, step: 0.5, decimals: 1}
+      peaks:
+        title: peak prominence
+        parameter: 0.25
+        sweep: {start: 0.05, stop: 0.81, step: 0.05, decimals: 2}
+  bootstrap:
+    n: 1000
+    percentiles: [2.5, 97.5]
+  probe:
+    embed_batch_size: 8
+    c_values: [0.01, 0.1, 1.0]
+    inner_folds: 5
+    lbfgs_lr: 1.0
+    lbfgs_max_iter: 200
+    lbfgs_history_size: 20
+    eps: 1.0e-6
+    ensemble_weight: 0.5
+  predict:
+    rule: global
+  outputs:
+    work_subdir: videomae
+    runs_subdir: runs
+    features_file: features/videomae_k400_full.npz
+    fold_predictions: "fold{fold}_window_preds.csv"
+    fold_adapter: "adapter_fold{fold}"
+    final_adapter: adapter_final
+    frame_preview: frame_preview.png
+    results: results.json
+    per_video: per_video_results.csv
+    threshold_sweep: threshold_sweep.csv
+    threshold_sweep_plot: threshold_sweep.png
+    timelines_plot: timelines.png
+    events_dir: "final predicted outputs"
+    rule_events_dir: "final predicted outputs ({rule})"
+    postprocess_comparison: postprocessing_comparison.csv
+    postprocess_per_video: postprocessing_per_video.csv
+    postprocess_sweep: postprocessing_sweep.csv
+    postprocess_froc_plot: postprocessing_froc.png
+    probe_predictions: probe_window_preds.csv
+    ensemble_predictions: ensemble_window_preds.csv
+    ensemble_comparison: ensemble_comparison.csv
+    ensemble_per_video: ensemble_per_video.csv
+    ensemble_timelines_plot: ensemble_timelines.png
+    probe_final: probe_final.npz
+    predictions_dir: predictions
+
+r3d18:
+  seed: 0
+  device: auto
+  windows:
+    window_sec: 4.5
+    stride_frac: 0.5
+    label_rule: fraction
+    positive_overlap: 0.5
+    exclude_ambiguous: false
+  clip:
+    clip_len: 16
+    crop_size: 112
+  normalization:
+    mean: [0.43216, 0.394666, 0.37645]
+    std: [0.22803, 0.22145, 0.216989]
+  augmentation:
+    hflip_prob: 0.5
+    color_prob: 0.5
+    contrast: [0.9, 1.1]
+    brightness: [-10, 10]
+  split:
+    val_frac: 0.15
+    test_frac: 0.15
+    seed: 42
+  model:
+    weights: KINETICS400_V1
+    trainable_modules: all
+    dropout: 0.0
+  training:
+    batch_size: 8
+    num_workers: 2
+    max_epochs: 50
+    patience: 10
+    optimizer: adam
+    lr: 1.0e-4
+    momentum: 0.9
+    weight_decay: 1.0e-4
+    grad_clip: 1.0
+    target_sensitivity: 0.95
+    cudnn_benchmark: true
+  evaluation:
+    extra_thresholds: [0.5]
+  grid_search:
+    windows:
+      - {window_sec: 4, stride_frac: 0.5}
+      - {window_sec: 6, stride_frac: 0.5}
+      - {window_sec: 8, stride_frac: 0.5}
+  predict:
+    video_positive_ratio: 0.5
+  outputs:
+    work_subdir: r3d18
+    runs_subdir: runs
+    run_prefix: r3d18
+    timestamp_format: "%Y%m%d_%H%M%S"
+    slurm_job_env: SLURM_JOB_ID
+    checkpoint_file: best_weights.pt
+    best_metrics_file: best_model_metrics.json
+    metrics_file: metrics.json
+    split_files:
+      train: train.csv
+      val: val.csv
+      test: test.csv
+    predictions_file: test_window_predictions.csv
+    curves_plot: training_curves.png
+    roc_plot: test_roc.png
+    timelines_plot: test_predictions.png
+    grid_results_file: grid_search_results.csv
+    predictions_dir: predictions
+    windows_suffix: _windows.csv
+    summary_suffix: _summary.json
+
+pose:
+  seed: 0
+  device: cpu
+  mediapipe:
+    pose_model_file: mediapipe/pose_landmarker_full.task
+    pose_model_url: https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/latest/pose_landmarker_full.task
+    face_model_file: mediapipe/face_landmarker.task
+    face_model_url: https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/latest/face_landmarker.task
+    num_poses: 1
+    num_faces: 1
+    min_detection_confidence: 0.5
+    min_tracking_confidence: 0.8
+    min_keypoint_visibility: 0.5
+    smoothing_strength: 0.1
+  preprocess:
+    target_fps: 20
+    scan_interval_sec: 60
+    crop_scale: 1.5
+    mediapipe_min_input: 256
+    clahe_clip_limit: 2.0
+    clahe_tile_grid: [8, 8]
+    orientation_landmarks:
+      head: nose
+      left_hip: left_hip
+      right_hip: right_hip
+  landmarks:
+    pose_names: [nose, left_eye_inner, left_eye, left_eye_outer, right_eye_inner, right_eye, right_eye_outer,
+                 left_ear, right_ear, mouth_left, mouth_right, left_shoulder, right_shoulder, left_elbow,
+                 right_elbow, left_wrist, right_wrist, left_pinky, right_pinky, left_index, right_index,
+                 left_thumb, right_thumb, left_hip, right_hip, left_knee, right_knee, left_ankle, right_ankle,
+                 left_heel, right_heel, left_foot_index, right_foot_index]
+    face_indices:
+      left_eye_outer: 33
+      left_eye_inner: 133
+      left_eye_top: 159
+      left_eye_bottom: 145
+      right_eye_outer: 263
+      right_eye_inner: 362
+      right_eye_top: 386
+      right_eye_bottom: 374
+      mouth_left: 61
+      mouth_right: 291
+      mouth_top: 13
+      mouth_bottom: 14
+      left_eyebrow_inner: 55
+      left_eyebrow_outer: 105
+      right_eyebrow_inner: 285
+      right_eyebrow_outer: 334
+  overlay:
+    enabled: false
+    fourcc: mp4v
+    subpixel_shift: 4
+    pose_color_bgr: [0, 0, 255]
+    face_color_bgr: [0, 255, 0]
+    pose_radius: 1.5
+    face_radius: 0.5
+    pose_thickness: 2
+    face_thickness: 1
+  features:
+    min_gap: 3
+    pose_reference:
+      top: [left_shoulder, right_shoulder]
+      bottom: [left_hip, right_hip]
+    face_reference:
+      top: [left_eyebrow_inner, right_eyebrow_inner]
+      bottom: [mouth_bottom]
+    pose_lengths:
+      - [left_shoulder, left_elbow]
+      - [left_elbow, left_wrist]
+      - [right_shoulder, right_elbow]
+      - [right_elbow, right_wrist]
+      - [left_hip, left_knee]
+      - [left_knee, left_ankle]
+      - [right_hip, right_knee]
+      - [right_knee, right_ankle]
+      - [left_shoulder, right_shoulder]
+      - [left_hip, right_hip]
+      - [left_shoulder, left_hip]
+      - [right_shoulder, right_hip]
+    pose_angles:
+      - [left_shoulder, left_elbow, left_wrist]
+      - [right_shoulder, right_elbow, right_wrist]
+      - [left_hip, left_knee, left_ankle]
+      - [right_hip, right_knee, right_ankle]
+      - [left_elbow, left_shoulder, left_hip]
+      - [right_elbow, right_shoulder, right_hip]
+      - [left_shoulder, left_hip, left_knee]
+      - [right_shoulder, right_hip, right_knee]
+    face_lengths:
+      - [left_eye_top, left_eye_bottom]
+      - [right_eye_top, right_eye_bottom]
+      - [left_eye_outer, left_eye_inner]
+      - [right_eye_outer, right_eye_inner]
+      - [mouth_left, mouth_right]
+      - [mouth_top, mouth_bottom]
+    face_angles:
+      - [left_eyebrow_outer, left_eyebrow_inner, left_eye_top]
+      - [right_eyebrow_outer, right_eyebrow_inner, right_eye_top]
+      - [mouth_left, mouth_top, mouth_right]
+  split:
+    test_videos: [vid01]
+    val_videos: [vid2]
+  windows:
+    window_sec: 4.5
+    stride_frac: 0.5
+    label_rule: fraction
+    positive_overlap: 0.5
+    exclude_ambiguous: false
+  training:
+    smooth_window: 5
+    clip_z: 5.0
+    batch_size: 32
+    lr: 1.0e-3
+    max_epochs: 200
+    patience: 15
+    grad_clip: 1.0
+    target_sensitivity: 0.95
+    inference_batch_size: 256
+    bce_eps: 1.0e-7
+  model:
+    type: tcn
+    tcn:
+      channels: 64
+      kernel: 3
+      dilations: [1, 2, 4, 8, 16]
+      dropout: 0.3
+    lstm:
+      hidden: 100
+      layers: 2
+      bidirectional: true
+      dropout: 0.3
+  outputs:
+    work_subdir: pose
+    landmarks_subdir: landmarks
+    pose_table_suffix: _pose.csv
+    face_table_suffix: _face.csv
+    overlay_suffix: _overlay.mp4
+    features_subdir: features
+    features_suffix: _features.csv
+    runs_subdir: runs
+    timestamp_format: "%Y%m%d_%H%M%S"
+    checkpoint_file: best_model.pt
+    metrics_file: metrics.json
+    predictions_file: test_window_predictions.csv
+    curves_plot: training_curves.png
+    roc_plot: test_roc.png
+    timelines_plot: test_predictions.png
+    window_counts_plot: window_counts.png

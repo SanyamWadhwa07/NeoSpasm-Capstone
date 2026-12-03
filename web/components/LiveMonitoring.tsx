@@ -3,6 +3,10 @@ import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import EEGWaveform from "./EEGWaveform";
 import { useSpasmData } from "@/lib/use-spasm-data";
+import dashboard from "@/config/dashboard.json";
+
+const VIDEO_SRC = process.env.NEXT_PUBLIC_MONITOR_VIDEO;
+const live = dashboard.liveMonitoring;
 
 function MetricTile({ label, value, unit, accent }: { label: string; value: string; unit: string; accent?: string }) {
   return (
@@ -27,12 +31,9 @@ export default function LiveMonitoring() {
     feedRef.current?.requestFullscreen().catch(() => {});
   }
 
-  // 50 real .nscurve channel files in the recording (see getEegChannelCount) — used only
-  // as the loading-state fallback before summary.exam.eegChannels resolves from the API.
-  const channelCount = summary?.exam?.eegChannels ?? 50;
+  const channelCount = summary?.exam?.eegChannels ?? dashboard.fallback.eegChannels;
   const lastEvent = events[events.length - 1];
   const confidencePct = lastEvent?.fusionConfidencePct ?? 0;
-  // A few seconds of lead-in before the event onset, like a real reviewer would scroll back to.
   const eegWindowStartSec = lastEvent ? Math.max(0, lastEvent.startSec - 5) : 0;
   const durationLabel = summary
     ? `${Math.floor(summary.exam.durationSec / 60)}:${String(Math.round(summary.exam.durationSec % 60)).padStart(2, "0")}`
@@ -47,7 +48,6 @@ export default function LiveMonitoring() {
 
   return (
     <div className="card overflow-hidden">
-      {/* Header */}
       <div className="flex items-center justify-between px-4 py-3.5"
         style={{ borderBottom: "1px solid var(--border)" }}>
         <div className="flex items-center gap-2.5">
@@ -69,20 +69,23 @@ export default function LiveMonitoring() {
         </div>
       </div>
 
-      {/* Camera feed */}
       <div ref={feedRef} className="relative" style={{ background: "#060D1A", aspectRatio: "16/9" }}>
-        {/* Video */}
-        <video
-          ref={videoRef}
-          className="absolute inset-0 w-full h-full object-contain"
-          src="/video.mp4"
-          autoPlay
-          loop
-          muted
-          playsInline
-        />
+        {VIDEO_SRC ? (
+          <video
+            ref={videoRef}
+            className="absolute inset-0 w-full h-full object-contain"
+            src={VIDEO_SRC}
+            autoPlay
+            loop
+            muted
+            playsInline
+          />
+        ) : (
+          <div className="absolute inset-0 flex items-center justify-center text-xs font-mono text-white/50">
+            No video source configured
+          </div>
+        )}
 
-        {/* Grid lines */}
         <svg className="absolute inset-0 w-full h-full opacity-10" preserveAspectRatio="none">
           {Array.from({ length: 8 }, (_, i) => (
             <line key={`v${i}`} x1={`${(i + 1) * 12.5}%`} y1="0" x2={`${(i + 1) * 12.5}%`} y2="100%" stroke="white" strokeWidth="0.5"/>
@@ -92,7 +95,6 @@ export default function LiveMonitoring() {
           ))}
         </svg>
 
-        {/* Corner brackets */}
         {[
           "top-2 left-2 border-t border-l",
           "top-2 right-2 border-t border-r",
@@ -102,17 +104,17 @@ export default function LiveMonitoring() {
           <div key={i} className={`absolute w-4 h-4 border-white/30 ${cls}`} />
         ))}
 
-        {/* Top overlays */}
         <div className="absolute top-2.5 left-3 flex items-center gap-1.5 text-[10px] font-mono font-medium text-white/60"
           style={{ background: "rgba(0,0,0,0.45)", padding: "3px 8px", borderRadius: 4 }}>
-          LIVE · CAM-01
+          {live.cameraLabel}
         </div>
 
-        <div className="absolute bottom-2.5 right-3 text-[10px] font-mono text-white/40">
-          0:15 loop · 25FPS · 346×540
-        </div>
+        {VIDEO_SRC && (
+          <div className="absolute bottom-2.5 right-3 text-[10px] font-mono text-white/40">
+            {live.videoCaption}
+          </div>
+        )}
 
-        {/* Fullscreen */}
         <button onClick={handleFullscreen}
           className="absolute top-2.5 right-3 w-6 h-6 flex items-center justify-center text-white/40 hover:text-white/80 transition-colors"
           style={{ background: "rgba(0,0,0,0.4)", borderRadius: 4 }}>
@@ -122,14 +124,12 @@ export default function LiveMonitoring() {
         </button>
       </div>
 
-      {/* Metrics — real values only, no unbacked pose/motion scores */}
       <div className="flex gap-2 p-3" style={{ background: "#080F1C" }}>
         <MetricTile label="EEG Channels" value={String(channelCount)} unit="ch" />
         <MetricTile label="Recording" value={durationLabel} unit="mm:ss" />
-        <MetricTile label="Frame Rate" value="25" unit="fps" />
+        <MetricTile label="Frame Rate" value={VIDEO_SRC ? String(live.frameRateFps) : "—"} unit="fps" />
       </div>
 
-      {/* EEG */}
       <div className="px-4 pt-3.5 pb-1" style={{ borderTop: "1px solid var(--border)" }}>
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
@@ -139,7 +139,7 @@ export default function LiveMonitoring() {
             <span className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>EEG · {channelCount} channels</span>
           </div>
           <span className="text-[11px] font-mono" style={{ color: "var(--text-muted)" }}>
-            {lastEvent ? `${lastEvent.wallClockTime} · Event #${lastEvent.id}` : "256 Hz · μV"}
+            {lastEvent ? `${lastEvent.wallClockTime} · Event #${lastEvent.id}` : `${dashboard.exam.samplingRateHz} Hz · μV`}
           </span>
         </div>
         {!paused ? <EEGWaveform startSec={eegWindowStartSec} /> : (
@@ -147,7 +147,6 @@ export default function LiveMonitoring() {
         )}
       </div>
 
-      {/* Fusion bar */}
       <div className="px-4 pt-2 pb-4">
         <div className="flex items-center justify-between mb-1.5">
           <span className="text-xs font-medium" style={{ color: "var(--text-secondary)" }}>EEG confidence · last event</span>
@@ -159,14 +158,13 @@ export default function LiveMonitoring() {
             initial={{ width: 0 }}
             animate={{ width: `${confidencePct}%` }}
             transition={{ duration: 1.1, ease: "easeOut" }} />
-          {/* Threshold */}
-          <div className="absolute top-1/2 -translate-y-1/2" style={{ left: "70%" }}>
+          <div className="absolute top-1/2 -translate-y-1/2" style={{ left: `${live.confidenceThresholdPct}%` }}>
             <div className="w-px h-4 -translate-y-1" style={{ background: "var(--text-muted)" }} />
           </div>
         </div>
         <div className="flex justify-between mt-1">
           <span className="text-[9px] font-mono" style={{ color: "var(--text-muted)" }}>0</span>
-          <span className="text-[9px] font-mono" style={{ color: "var(--text-muted)", marginLeft: "64%" }}>threshold 70%</span>
+          <span className="text-[9px] font-mono" style={{ color: "var(--text-muted)", marginLeft: `${live.confidenceThresholdPct - 6}%` }}>threshold {live.confidenceThresholdPct}%</span>
           <span className="text-[9px] font-mono" style={{ color: "var(--text-muted)" }}>100</span>
         </div>
       </div>

@@ -30,11 +30,6 @@ function Term({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-// ─── Illustrations ─────────────────────────────────────────────────────────
-// Simple, token-colored SVG diagrams (light/dark-safe via style={{fill:...}},
-// not the fill="..." attribute — SVG presentation attributes don't resolve
-// CSS custom properties). Numbers shown are illustrative, not live data.
-
 function DataPipelineDiagram() {
   const box = (x: number, label: string, sub: string, fill: string, w = 108) => (
     <g transform={`translate(${x},0)`}>
@@ -85,7 +80,6 @@ function ClusterTimelineDiagram() {
 }
 
 function FormulaBarDiagram() {
-  // Illustrative proportions for a mid-range example score, not live data.
   const segments = [
     { label: "base", value: 4.6, color: "var(--red)" },
     { label: "clusterBonus", value: 0.8, color: "var(--amber)" },
@@ -101,9 +95,6 @@ function FormulaBarDiagram() {
         </clipPath>
       </defs>
       <rect x="0" y="10" width="320" height="14" rx="7" style={{ fill: "var(--page-bg)" }} stroke="var(--border)" strokeWidth="1"/>
-      {/* Clipped to the same rounded shape as the track above — otherwise the
-          flat-cornered segments poke square corners out past the pill's
-          rounded ends. */}
       <g clipPath="url(#formula-bar-clip)">
         {segments.map((s, i) => {
           const w = (s.value / max) * 320;

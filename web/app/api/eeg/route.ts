@@ -1,9 +1,3 @@
-// app/api/eeg/route.ts
-// GET /api/eeg?start=0  — real decoded EEG waveform samples read directly from
-// the .nspack's .nscurve files (see lib/nspack-reader.ts). Channels are
-// labeled by raw curve index — curve→electrode-name mapping isn't available
-// from Neurosoft.DB (see nspack-reader.ts comment).
-
 import { NextResponse } from "next/server";
 import { listEegCurves, readEegCurveWindow, EEG_SAMPLE_RATE_HZ } from "@/lib/nspack-reader";
 

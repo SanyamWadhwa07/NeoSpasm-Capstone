@@ -2,8 +2,7 @@
 import { useState, useEffect } from "react";
 import Image from "next/image";
 import EEGWaveform, { BIPOLAR_MONTAGE } from "@/components/EEGWaveform";
-
-// ─── Types ────────────────────────────────────────────────────────────────────
+import dashboard from "@/config/dashboard.json";
 
 interface SpasmEvent {
   id: number;
@@ -47,14 +46,10 @@ interface ApiData {
   summary: SpasmSummary;
 }
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
-
-/** Convert absolute recording seconds → "HH:MM" wall-clock display */
 function secToTimeline(sec: number, totalSec: number): number {
   return Math.round((sec / totalSec) * 100);
 }
 
-/** Map spasm type → annotation label + severity */
 function spasmToAnnotation(e: SpasmEvent) {
   const typeLabel =
     e.type === "CLUSTER" ? "Cluster onset" :
@@ -68,8 +63,6 @@ function spasmToAnnotation(e: SpasmEvent) {
   return { time: e.wallClockTime, label: typeLabel, type: annotType, ch, startSec: e.startSec };
 }
 
-// ─── Component ────────────────────────────────────────────────────────────────
-
 export default function EEGReviewView({ initialSeekSec }: { initialSeekSec?: number | null } = {}) {
   const [gain, setGain]   = useState(50);
   const [speed, setSpeed] = useState(30);
@@ -79,14 +72,8 @@ export default function EEGReviewView({ initialSeekSec }: { initialSeekSec?: num
   const [activeChannels, setActiveChannels] = useState<Set<string>>(
     new Set(BIPOLAR_MONTAGE)
   );
-  // Which point in the recording the waveform panel is showing — seeking to
-  // an event (marker or annotation click) moves both this and the scrubber
-  // dot together, so the trace on screen always matches the time everything
-  // else on the page is talking about.
   const [viewStartSec, setViewStartSec] = useState(0);
 
-  // Jump here when arriving via "Review" on an alert or an event row elsewhere
-  // in the app — each such navigation carries a fresh seek target.
   useEffect(() => {
     if (initialSeekSec != null) setViewStartSec(Math.max(0, initialSeekSec - 5));
   }, [initialSeekSec]);
@@ -95,7 +82,6 @@ export default function EEGReviewView({ initialSeekSec }: { initialSeekSec?: num
   const [loading, setLoading] = useState(true);
   const [error, setError]     = useState<string | null>(null);
 
-  // ── Fetch spasms + summary from /api/spasms ──
   useEffect(() => {
     fetch("/api/spasms")
       .then(r => {
@@ -112,9 +98,6 @@ export default function EEGReviewView({ initialSeekSec }: { initialSeekSec?: num
       });
   }, []);
 
-  // Exports the real decoded samples for the window currently on screen —
-  // not a true clinical EDF (this app doesn't write that binary format), so
-  // the button is honest about what it actually produces: real data, as CSV.
   async function handleExportCsv() {
     const res = await fetch(`/api/eeg?start=${Math.max(0, viewStartSec)}`);
     const json: { sampleRateHz: number; channels: { label: string; samples: number[] }[] } = await res.json();
@@ -143,22 +126,18 @@ export default function EEGReviewView({ initialSeekSec }: { initialSeekSec?: num
     });
   }
 
-  // ── Derived display values ──
   const patient   = data?.summary.patient;
   const exam      = data?.summary.exam;
   const events    = data?.events ?? [];
-  const totalSec  = exam?.durationSec ?? 840;
+  const totalSec  = exam?.durationSec ?? dashboard.fallback.recordingSec;
 
-  // Top-5 most recent/significant spasm events as annotations
   const annotations = events
     .filter(e => e.type === "CLUSTER" || e.type === "FOCAL")
     .slice(0, 5)
     .map(spasmToAnnotation);
 
-  // Timeline marker positions as percentages
   const spasmMarkers = events.map(e => secToTimeline(e.startSec, totalSec));
 
-  // Power spectrum from ExamStatItems — fallback to hardcoded if not in API yet
   const powerBands = [
     { band: "Delta", hz: "0.5–4",  pct: 48, color: "var(--red)" },
     { band: "Theta", hz: "4–8",    pct: 22, color: "var(--amber)" },
@@ -167,14 +146,12 @@ export default function EEGReviewView({ initialSeekSec }: { initialSeekSec?: num
     { band: "Gamma", hz: ">30",    pct: 5,  color: "var(--text-muted)" },
   ];
 
-  // Patient subtitle
   const patientLine = loading
     ? "Loading…"
     : error
     ? "Error loading patient data"
-    : `${patient?.name ?? "—"} · MRN ${patient?.id ?? "—"} · ${exam?.samplingRateHz ?? 256} Hz`;
+    : `${patient?.name ?? "—"} · MRN ${patient?.id ?? "—"} · ${exam?.samplingRateHz ?? dashboard.exam.samplingRateHz} Hz`;
 
-  // Recording duration label
   const durationLabel = exam
     ? `${String(Math.floor(exam.durationSec / 60)).padStart(2,"0")}:${String(Math.round(exam.durationSec % 60)).padStart(2,"0")}`
     : "14:00";
@@ -182,7 +159,6 @@ export default function EEGReviewView({ initialSeekSec }: { initialSeekSec?: num
   return (
     <div className="px-4 pt-6 pb-4 md:px-10 md:pt-8 md:pb-6 space-y-5 max-w-[1600px] mx-auto w-full">
 
-      {/* ── Header ── */}
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-xl font-semibold" style={{ color: "var(--text-primary)", letterSpacing: "-0.02em" }}>
@@ -199,7 +175,6 @@ export default function EEGReviewView({ initialSeekSec }: { initialSeekSec?: num
           </p>
         </div>
 
-        {/* Summary pills from real data */}
         {data && (
           <div className="hidden xl:flex items-center gap-3 mr-4">
             <div className="text-center">
@@ -254,11 +229,9 @@ export default function EEGReviewView({ initialSeekSec }: { initialSeekSec?: num
 
       <div className="grid grid-cols-12 gap-5">
 
-        {/* ── Main EEG panel ── */}
         <div className="col-span-12 xl:col-span-9 space-y-4">
           <div className="card overflow-hidden">
 
-            {/* Controls bar */}
             <div className="flex flex-wrap items-center gap-3 sm:gap-6 px-5 py-3"
               style={{ borderBottom: "1px solid var(--border)", background: "var(--page-bg)" }}>
               <div className="flex items-center gap-2">
@@ -293,8 +266,6 @@ export default function EEGReviewView({ initialSeekSec }: { initialSeekSec?: num
               </div>
             </div>
 
-            {/* Waveform — real amplitude traces, paper-style like the recording software's own reader.
-                Windowed at viewStartSec, so it always shows the segment the scrubber dot points at. */}
             <div style={{ background: "var(--page-bg)", padding: "16px 8px" }}>
               {frozen ? (
                 <div className="h-32 flex items-center justify-center text-sm" style={{ color: "var(--text-muted)" }}>
@@ -309,7 +280,6 @@ export default function EEGReviewView({ initialSeekSec }: { initialSeekSec?: num
               )}
             </div>
 
-            {/* Timeline scrubber — real spasm positions, click a marker to jump the waveform there */}
             <div className="px-5 py-3" style={{ borderTop: "1px solid var(--border)", background: "var(--page-bg)" }}>
               <div className="flex items-center gap-3">
                 <span className="text-xs font-mono" style={{ color: "var(--text-muted)" }}>00:00</span>
@@ -328,7 +298,6 @@ export default function EEGReviewView({ initialSeekSec }: { initialSeekSec?: num
                   <div className="absolute w-3 h-3 rounded-full border-2 border-white shadow"
                     style={{ left: `${secToTimeline(viewStartSec, totalSec)}%`, background: "var(--blue)", transform: "translateX(-50%)" }}/>
 
-                  {/* Real spasm markers from API — click to seek the waveform to that event */}
                   {spasmMarkers.map((pct, i) => (
                     <button key={i}
                       onClick={(e) => { e.stopPropagation(); setViewStartSec(Math.max(0, events[i].startSec - 5)); }}
@@ -362,10 +331,8 @@ export default function EEGReviewView({ initialSeekSec }: { initialSeekSec?: num
           </div>
         </div>
 
-        {/* ── Right panel ── */}
         <div className="col-span-12 xl:col-span-3 space-y-4">
 
-          {/* Channel selector */}
           <div className="card p-4">
             <div className="label mb-3">
               Channels
@@ -392,7 +359,6 @@ export default function EEGReviewView({ initialSeekSec }: { initialSeekSec?: num
             </div>
           </div>
 
-          {/* Annotations — from real spasm events */}
           <div className="card overflow-hidden">
             <div className="px-4 py-3 flex items-center justify-between" style={{ borderBottom: "1px solid var(--border)" }}>
               <div className="label">Annotations</div>
@@ -445,7 +411,6 @@ export default function EEGReviewView({ initialSeekSec }: { initialSeekSec?: num
             </div>
           </div>
 
-          {/* Power Spectrum */}
           <div className="card p-4">
             <div className="label mb-3">Power Spectrum</div>
             {powerBands.map(b => (
@@ -464,7 +429,6 @@ export default function EEGReviewView({ initialSeekSec }: { initialSeekSec?: num
             ))}
           </div>
 
-          {/* Severity card — from real API */}
           {data?.summary.severity && (
             <div className="card p-4">
               <div className="label mb-2">IESS Severity</div>
@@ -486,7 +450,6 @@ export default function EEGReviewView({ initialSeekSec }: { initialSeekSec?: num
         </div>
       </div>
 
-      {/* Electrode scheme reference — real Neurosoft montage manager capture */}
       {showMontageRef && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-6"

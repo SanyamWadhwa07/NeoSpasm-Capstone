@@ -1,6 +1,3 @@
-// app/api/spasms/clusters/route.ts
-// GET /api/spasms/clusters  — cluster groups with full event objects
-
 import { NextResponse } from "next/server";
 import { getSpasmData } from "@/lib/spasm-data";
 

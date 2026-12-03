@@ -1,6 +1,3 @@
-// app/api/spasms/route.ts
-// GET /api/spasms  — all events + full summary, sourced live from .nspack
-
 import { NextRequest, NextResponse } from "next/server";
 import { getSpasmData, getTimelineData } from "@/lib/spasm-data";
 
