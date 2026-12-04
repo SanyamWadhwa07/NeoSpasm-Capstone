@@ -129,33 +129,6 @@ body {
   background-size: 20px 20px;
 }
 
-.dashboard-bento {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 1rem;
-}
-@media (min-width: 1024px) {
-  .dashboard-bento {
-    grid-template-columns: 2fr 1fr;
-    align-items: start;
-  }
-}
-.dashboard-bento > .area-left,
-.dashboard-bento > .area-right {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  min-width: 0;
-}
-.dashboard-bento > .area-left > .area-split {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 1rem;
-}
-@media (min-width: 640px) {
-  .dashboard-bento > .area-left > .area-split { grid-template-columns: 5fr 3fr; }
-}
-
 ::-webkit-scrollbar { width: 4px; height: 4px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.12); border-radius: 4px; }

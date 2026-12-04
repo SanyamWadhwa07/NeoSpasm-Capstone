@@ -8,6 +8,9 @@ paths:
   outputs:
     default: outputs
     env: NEOSPASM_OUTPUTS
+  web_data:
+    default: ../web/public/data
+    env: NEOSPASM_WEB_DATA
 
 outputs:
   features_cache: cache/features.npz
@@ -499,3 +502,10 @@ visualise:
     feature_importance:
       file: 10_feature_importance_rf.png
       size: [11, 7]
+
+web_export:
+  model: voting
+  signals_file: recording.bin
+  meta_file: recording.json
+  microvolts_per_count: 0.1
+  ecg_label: ECG

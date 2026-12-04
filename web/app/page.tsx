@@ -1,55 +1,38 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Sidebar from "@/components/Sidebar";
 import TopBar from "@/components/TopBar";
-import PatientCard from "@/components/PatientCard";
-import IESSSeverity from "@/components/IESSSeverity";
-import SpasmAlert from "@/components/SpasmAlert";
-import LiveMonitoring from "@/components/LiveMonitoring";
-import PhenotypeAnalysis from "@/components/PhenotypeAnalysis";
-import SpasmBurden from "@/components/SpasmBurden";
-import EventsList from "@/components/EventsList";
-import PatientsView from "@/components/views/PatientsView";
+import OverviewView from "@/components/views/OverviewView";
 import EEGReviewView from "@/components/views/EEGReviewView";
 import EventsView from "@/components/views/EventsView";
-import ReportsView from "@/components/views/ReportsView";
-import TrendsView from "@/components/views/TrendsView";
-import AlertConfigView from "@/components/views/AlertConfigView";
 import DocsView from "@/components/views/DocsView";
+import { useRecording } from "@/lib/recording";
 
-export type NavId = "dashboard" | "patients" | "eeg" | "events" | "reports" | "trends" | "alerts" | "docs";
+export type NavId = "overview" | "eeg" | "events" | "method";
 
-function DashboardView({ onSeekEeg }: { onSeekEeg: (sec: number) => void }) {
-  return (
-    <div className="px-4 pt-6 pb-4 md:px-10 md:pt-8 md:pb-6 space-y-4 max-w-[1400px] mx-auto w-full">
-      <PatientCard />
-
-      <div className="dashboard-bento">
-        <div className="area-left">
-          <SpasmAlert onReview={onSeekEeg} />
-          <div className="area-split">
-            <IESSSeverity />
-            <SpasmBurden />
-          </div>
-          <EventsList onSelectEvent={onSeekEeg} />
-        </div>
-        <div className="area-right">
-          <LiveMonitoring />
-          <PhenotypeAnalysis />
-        </div>
-      </div>
-    </div>
-  );
-}
+const VIEWS: NavId[] = ["overview", "eeg", "events", "method"];
 
 export default function Dashboard() {
-  const [activeView, setActiveView] = useState<NavId>("dashboard");
+  const [activeView, setActiveView] = useState<NavId>("overview");
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [eegSeekSec, setEegSeekSec] = useState<number | null>(null);
+  const [eegSeek, setEegSeek] = useState<{ sec: number } | null>(null);
+  const { recording, error } = useRecording();
 
-  function goToEegAt(sec: number) {
-    setEegSeekSec(sec);
+  useEffect(() => {
+    const [view, sec] = window.location.hash.slice(1).split("/");
+    if (VIEWS.includes(view as NavId)) setActiveView(view as NavId);
+    if (view === "eeg" && sec && !Number.isNaN(Number(sec))) setEegSeek({ sec: Number(sec) });
+  }, []);
+
+  function showView(view: NavId) {
+    setActiveView(view);
+    window.history.replaceState(null, "", `#${view}`);
+  }
+
+  function openEeg(sec: number) {
+    setEegSeek({ sec });
     setActiveView("eeg");
+    window.history.replaceState(null, "", `#eeg/${Math.round(sec * 10) / 10}`);
   }
 
   return (
@@ -63,27 +46,25 @@ export default function Dashboard() {
 
       <Sidebar
         activeView={activeView}
-        onNavChange={setActiveView}
+        onNavChange={showView}
         isOpen={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
+        spasmCount={recording?.spasms.length ?? 0}
       />
 
       <div className="flex-1 flex flex-col md:ml-60 min-w-0 overflow-hidden">
-        <TopBar
-          activeView={activeView}
-          onNavChange={setActiveView}
-          onMenuClick={() => setSidebarOpen(true)}
-        />
+        <TopBar activeView={activeView} onMenuClick={() => setSidebarOpen(true)} />
 
         <div className="flex-1 overflow-y-auto">
-          {activeView === "dashboard" && <DashboardView onSeekEeg={goToEegAt} />}
-          {activeView === "patients"  && <PatientsView />}
-          {activeView === "eeg"       && <EEGReviewView initialSeekSec={eegSeekSec} />}
-          {activeView === "events"    && <EventsView onSelectEvent={goToEegAt} />}
-          {activeView === "reports"   && <ReportsView />}
-          {activeView === "trends"    && <TrendsView />}
-          {activeView === "alerts"    && <AlertConfigView />}
-          {activeView === "docs"      && <DocsView />}
+          {!recording && (
+            <div className="p-10 text-sm" style={{ color: error ? "var(--red)" : "var(--text-secondary)" }}>
+              {error ? `Could not load the recording: ${error}` : "Loading recording…"}
+            </div>
+          )}
+          {recording && activeView === "overview" && <OverviewView rec={recording} onOpenEeg={openEeg} />}
+          {recording && activeView === "eeg"      && <EEGReviewView rec={recording} seek={eegSeek} />}
+          {recording && activeView === "events"   && <EventsView rec={recording} onOpenEeg={openEeg} />}
+          {recording && activeView === "method"   && <DocsView rec={recording} />}
         </div>
       </div>
     </div>

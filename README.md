@@ -134,26 +134,12 @@ NeoSpasm-Capstone/
 │   ├── config.py
 │   ├── config.yaml
 │   ├── evaluate.py
+│   ├── export_web.py
 │   ├── requirements.txt
 │   ├── run_all.py
 │   └── visualise.py
 └── web/
     ├── app/
-    │   ├── api/
-    │   │   ├── eeg/
-    │   │   │   └── route.ts
-    │   │   ├── exam/
-    │   │   │   └── route.ts
-    │   │   ├── patient/
-    │   │   │   └── route.ts
-    │   │   └── spasms/
-    │   │       ├── [id]/
-    │   │       │   └── route.ts
-    │   │       ├── clusters/
-    │   │       │   └── route.ts
-    │   │       ├── summary/
-    │   │       │   └── route.ts
-    │   │       └── route.ts
     │   ├── favicon.ico
     │   ├── globals.css
     │   ├── icon.svg
@@ -161,34 +147,22 @@ NeoSpasm-Capstone/
     │   └── page.tsx
     ├── components/
     │   ├── views/
-    │   │   ├── AlertConfigView.tsx
     │   │   ├── DocsView.tsx
     │   │   ├── EEGReviewView.tsx
     │   │   ├── EventsView.tsx
-    │   │   ├── PatientsView.tsx
-    │   │   ├── ReportsView.tsx
-    │   │   └── TrendsView.tsx
-    │   ├── EEGWaveform.tsx
-    │   ├── EventsList.tsx
-    │   ├── IESSSeverity.tsx
-    │   ├── LiveMonitoring.tsx
-    │   ├── PatientCard.tsx
-    │   ├── PhenotypeAnalysis.tsx
+    │   │   └── OverviewView.tsx
+    │   ├── EegCanvas.tsx
+    │   ├── RecordingTimeline.tsx
     │   ├── Sidebar.tsx
-    │   ├── SpasmAlert.tsx
-    │   ├── SpasmBurden.tsx
     │   └── TopBar.tsx
     ├── config/
-    │   ├── dashboard.json
-    │   └── spasms.json
+    │   └── viewer.json
     ├── lib/
-    │   ├── nspack-reader.ts
-    │   ├── spasm-data.ts
-    │   └── use-spasm-data.ts
+    │   └── recording.ts
     ├── public/
-    │   └── montage.png
-    ├── types/
-    │   └── spasm.ts
+    │   └── data/
+    │       ├── recording.bin
+    │       └── recording.json
     ├── next.config.ts
     ├── package-lock.json
     ├── package.json

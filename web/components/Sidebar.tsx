@@ -1,24 +1,20 @@
 "use client";
-import { useSpasmData } from "@/lib/use-spasm-data";
-import dashboard from "@/config/dashboard.json";
+import viewer from "@/config/viewer.json";
 import type { NavId } from "@/app/page";
 
 const nav = [
   {
-    group: "Monitor",
+    group: "Review",
     items: [
-      { id: "dashboard", label: "Dashboard",  icon: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z" },
-      { id: "patients",  label: "Patients",   icon: "M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" },
-      { id: "eeg",       label: "EEG Review", icon: "M3 12 Q5 6 7 12 Q9 18 11 12 Q13 6 15 12 Q17 18 19 12 Q21 6 23 12", polyline: true },
-      { id: "events",    label: "Events",     icon: "M13 2L3 14h9l-1 8 10-12h-9l1-8z", badge: true },
+      { id: "overview", label: "Overview",   icon: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z" },
+      { id: "eeg",      label: "EEG review", icon: "M3 12 Q5 6 7 12 Q9 18 11 12 Q13 6 15 12 Q17 18 19 12 Q21 6 23 12", polyline: true },
+      { id: "events",   label: "Events",     icon: "M13 2L3 14h9l-1 8 10-12h-9l1-8z", badge: true },
     ],
   },
   {
-    group: "Analyze",
+    group: "About",
     items: [
-      { id: "reports", label: "Reports",      icon: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8" },
-      { id: "trends",  label: "Trends",       icon: "M22 12h-4l-3 9L9 3l-3 9H2" },
-      { id: "alerts",  label: "Alert Config", icon: "M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0" },
+      { id: "method", label: "Method", icon: "M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10zM9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01" },
     ],
   },
 ];
@@ -37,18 +33,14 @@ export default function Sidebar({
   onNavChange,
   isOpen,
   onClose,
+  spasmCount,
 }: {
+  spasmCount: number;
   activeView: NavId;
   onNavChange: (id: NavId) => void;
   isOpen: boolean;
   onClose: () => void;
 }) {
-  const { summary } = useSpasmData();
-
-  const doctorName  = summary?.patient?.clinician ?? dashboard.patient.clinician;
-  const totalSpasms = summary?.totalSpasms ?? 0;
-  const initials    = doctorName.replace("Dr. ", "").split(" ").map((n: string) => n[0]).join("").slice(0, 2).toUpperCase();
-
   function handleNav(id: NavId) {
     onNavChange(id);
     onClose();
@@ -78,30 +70,10 @@ export default function Sidebar({
               Neo<span style={{ color: "#FF5C5C" }}>Spasm</span>
             </div>
             <div className="text-[10px] mt-0.5" style={{ color: "rgba(255,255,255,0.35)", letterSpacing: "0.06em" }}>
-              CLINICAL MONITOR
+              EEG REVIEW
             </div>
           </div>
         </div>
-      </div>
-
-      <div className="px-4 py-3" style={{ borderBottom: "1px solid var(--sidebar-border)" }}>
-        <button onClick={() => handleNav("patients")}
-          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left transition-all"
-          style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.07)" }}>
-          <div className="w-5 h-5 rounded-md flex items-center justify-center flex-shrink-0"
-            style={{ background: "rgba(25,103,210,0.3)" }}>
-            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#93C5FD" strokeWidth="2.5" strokeLinecap="round">
-              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
-            </svg>
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="text-[12px] font-semibold truncate" style={{ color: "rgba(255,255,255,0.85)" }}>{dashboard.site.ward}</div>
-            <div className="text-[10px]" style={{ color: "rgba(255,255,255,0.35)" }}>{dashboard.site.activePatientsLabel}</div>
-          </div>
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.3)" strokeWidth="2.5" strokeLinecap="round">
-            <path d="M9 18l6-6-6-6"/>
-          </svg>
-        </button>
       </div>
 
       <nav className="flex-1 px-3 py-4 space-y-5 overflow-y-auto">
@@ -126,10 +98,10 @@ export default function Sidebar({
                   >
                     <NavIcon d={item.icon} polyline={item.polyline} />
                     <span className="flex-1">{item.label}</span>
-                    {item.badge && totalSpasms > 0 && (
+                    {item.badge && spasmCount > 0 && (
                       <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full"
                         style={{ background: "rgba(217,48,37,0.3)", color: "#FF7070" }}>
-                        {totalSpasms}
+                        {spasmCount}
                       </span>
                     )}
                   </button>
@@ -140,43 +112,16 @@ export default function Sidebar({
         ))}
       </nav>
 
-      <div className="px-3 pb-4 pt-3 space-y-0.5" style={{ borderTop: "1px solid var(--sidebar-border)" }}>
-        <button onClick={() => handleNav("alerts")}
-          className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all"
-          style={{ color: "rgba(255,255,255,0.35)" }}
-          onMouseEnter={e => (e.currentTarget.style.background = "rgba(255,255,255,0.05)")}
-          onMouseLeave={e => (e.currentTarget.style.background = "transparent")}
-        >
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round">
-            <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+      <div className="px-5 py-4 space-y-2" style={{ borderTop: "1px solid var(--sidebar-border)" }}>
+        <div className="text-[12px] font-semibold" style={{ color: "rgba(255,255,255,0.8)" }}>{viewer.recordingLabel}</div>
+        <div className="text-[10px]" style={{ color: "rgba(255,255,255,0.35)" }}>{viewer.recordingSource}</div>
+        <a href={viewer.repoUrl} target="_blank" rel="noreferrer"
+          className="flex items-center gap-2 text-[12px] pt-1" style={{ color: "rgba(255,255,255,0.55)" }}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.37-3.87-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/>
           </svg>
-          Settings
-        </button>
-        <button onClick={() => handleNav("docs")}
-          className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all"
-          style={{ color: "rgba(255,255,255,0.35)" }}
-          onMouseEnter={e => (e.currentTarget.style.background = "rgba(255,255,255,0.05)")}
-          onMouseLeave={e => (e.currentTarget.style.background = "transparent")}
-        >
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round">
-            <path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10zM9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01"/>
-          </svg>
-          Help &amp; Docs
-        </button>
-
-        <div className="flex items-center gap-3 px-3 pt-3 mt-1" style={{ borderTop: "1px solid var(--sidebar-border)" }}>
-          <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 text-xs font-bold text-white"
-            style={{ background: "linear-gradient(135deg, #2563EB, #1D4ED8)" }}>
-            {initials}
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="text-[12px] font-semibold truncate" style={{ color: "rgba(255,255,255,0.8)" }}>{doctorName}</div>
-            <div className="text-[10px]" style={{ color: "rgba(255,255,255,0.3)" }}>Lead Clinician</div>
-          </div>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.25)" strokeWidth="2" strokeLinecap="round">
-            <circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>
-          </svg>
-        </div>
+          Source on GitHub
+        </a>
       </div>
     </aside>
   );

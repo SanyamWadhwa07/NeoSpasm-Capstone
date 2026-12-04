@@ -1,0 +1,38 @@
+{
+  "repoUrl": "https://github.com/SanyamWadhwa07/NeoSpasm-Capstone",
+  "recordingLabel": "Recording 01",
+  "recordingSource": "De-identified PGIMER video-EEG",
+  "data": {
+    "meta": "/data/recording.json",
+    "signals": "/data/recording.bin"
+  },
+  "clusterGapSec": 90,
+  "seekLeadSec": 2,
+  "pageSecOptions": [5, 10, 20, 30],
+  "defaultPageSec": 10,
+  "sensitivityOptions": [7, 10, 15, 20, 30, 50, 70, 100],
+  "defaultSensitivity": 10,
+  "ecgSensitivity": 100,
+  "pxPerMm": 3.78,
+  "bridgeCorrelation": 0.95,
+  "calibrationUv": 100,
+  "montages": [
+    {
+      "name": "Bipolar",
+      "pairs": [["FP1", "T3"], ["T3", "O1"], ["FP2", "T4"], ["T4", "O2"], ["FP1", "C3"], ["FZ", "PZ"]]
+    },
+    {
+      "name": "Average reference",
+      "pairs": []
+    }
+  ],
+  "layout": {
+    "gutterPx": 64,
+    "rowPx": 46,
+    "markerLanePx": 22,
+    "probTrackPx": 54,
+    "axisPx": 22,
+    "minorGridSec": 0.2,
+    "minMinorGridPx": 6
+  }
+}

@@ -1,488 +1,166 @@
 "use client";
-import { useState, useEffect } from "react";
-import Image from "next/image";
-import EEGWaveform, { BIPOLAR_MONTAGE } from "@/components/EEGWaveform";
-import dashboard from "@/config/dashboard.json";
+import { useEffect, useMemo, useState } from "react";
+import viewer from "@/config/viewer.json";
+import EegCanvas, { type Trace } from "@/components/EegCanvas";
+import RecordingTimeline, { TimelineLegend } from "@/components/RecordingTimeline";
+import { detections, formatClock, type Interval, type Recording } from "@/lib/recording";
 
-interface SpasmEvent {
-  id: number;
-  startSec: number;
-  endSec: number;
-  wallClockTime: string;
-  type: "FOCAL" | "CLUSTER" | "DIFFUSE";
-  laterality: "R" | "L" | "BILATERAL" | null;
-  description: string;
-  fusionConfidencePct: number;
-}
-
-interface PatientInfo {
-  name: string;
-  id: string;
-  diagnosis: string;
-  examDate: string;
-  ageMonths: number;
-  sex: "M" | "F" | "Unknown";
-}
-
-interface ExamInfo {
-  durationSec: number;
-  samplingRateHz: number;
-  hasVideo: boolean;
-  eegChannels: number;
-}
-
-interface SpasmSummary {
-  totalSpasms: number;
-  spasmsPerMinute: number;
-  spasmBurdenPercent: number;
-  patient: PatientInfo;
-  exam: ExamInfo;
-  clusters: Array<{ id: number; count: number; startSec: number; endSec: number }>;
-  severity: { score: number; interpretation: string };
-}
-
-interface ApiData {
-  events: SpasmEvent[];
-  summary: SpasmSummary;
-}
-
-function secToTimeline(sec: number, totalSec: number): number {
-  return Math.round((sec / totalSec) * 100);
-}
-
-function spasmToAnnotation(e: SpasmEvent) {
-  const typeLabel =
-    e.type === "CLUSTER" ? "Cluster onset" :
-    e.type === "FOCAL"   ? "Focal spasm"   : "Diffuse burst";
-  const annotType =
-    e.type === "CLUSTER" ? "alert" :
-    e.type === "FOCAL"   ? "alert" : "info";
-  const ch =
-    e.laterality === "R" ? "FP2-C4" :
-    e.laterality === "L" ? "FP1-C3" : "FZ-CZ";
-  return { time: e.wallClockTime, label: typeLabel, type: annotType, ch, startSec: e.startSec };
-}
-
-export default function EEGReviewView({ initialSeekSec }: { initialSeekSec?: number | null } = {}) {
-  const [gain, setGain]   = useState(50);
-  const [speed, setSpeed] = useState(30);
-  const [activeMontage, setActiveMontage] = useState("Bipolar");
-  const [showMontageRef, setShowMontageRef] = useState(false);
-  const [frozen, setFrozen] = useState(false);
-  const [activeChannels, setActiveChannels] = useState<Set<string>>(
-    new Set(BIPOLAR_MONTAGE)
-  );
-  const [viewStartSec, setViewStartSec] = useState(0);
-
-  useEffect(() => {
-    if (initialSeekSec != null) setViewStartSec(Math.max(0, initialSeekSec - 5));
-  }, [initialSeekSec]);
-
-  const [data, setData]       = useState<ApiData | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError]     = useState<string | null>(null);
-
-  useEffect(() => {
-    fetch("/api/spasms")
-      .then(r => {
-        if (!r.ok) throw new Error(`API ${r.status}`);
-        return r.json();
-      })
-      .then((json) => {
-        setData(json);
-        setLoading(false);
-      })
-      .catch((err: Error) => {
-        setError(err.message);
-        setLoading(false);
-      });
-  }, []);
-
-  async function handleExportCsv() {
-    const res = await fetch(`/api/eeg?start=${Math.max(0, viewStartSec)}`);
-    const json: { sampleRateHz: number; channels: { label: string; samples: number[] }[] } = await res.json();
-    const channels = json.channels ?? [];
-    if (channels.length === 0) return;
-    const header = ["sample_index", ...channels.map(c => c.label)].join(",");
-    const rowCount = Math.max(...channels.map(c => c.samples.length));
-    const rows = Array.from({ length: rowCount }, (_, i) =>
-      [i, ...channels.map(c => c.samples[i] ?? "")].join(",")
-    );
-    const csv = [header, ...rows].join("\n");
-    const blob = new Blob([csv], { type: "text/csv" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `NeoSpasm_EEG_${Math.round(viewStartSec)}s.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-  }
-
-  function toggleChannel(ch: string) {
-    setActiveChannels(prev => {
-      const n = new Set(prev);
-      if (n.has(ch)) n.delete(ch); else n.add(ch);
-      return n;
+function montageSignals(rec: Recording, montage: string): { label: string; data: Float32Array }[] {
+  const index = (name: string) => rec.channels.indexOf(name);
+  const scalp = rec.channels.filter((c) => c !== "ECG");
+  const pairs = viewer.montages.find((m) => m.name === montage)?.pairs ?? [];
+  if (pairs.length) {
+    return pairs.map(([a, b]) => {
+      const sa = rec.signals[index(a)];
+      const sb = rec.signals[index(b)];
+      const out = new Float32Array(sa.length);
+      for (let i = 0; i < sa.length; i++) out[i] = sa[i] - sb[i];
+      return { label: `${a}-${b}`, data: out };
     });
   }
+  const n = rec.signals[0].length;
+  const mean = new Float32Array(n);
+  scalp.forEach((c) => {
+    const s = rec.signals[index(c)];
+    for (let i = 0; i < n; i++) mean[i] += s[i] / scalp.length;
+  });
+  return scalp.map((c) => {
+    const s = rec.signals[index(c)];
+    const out = new Float32Array(n);
+    for (let i = 0; i < n; i++) out[i] = s[i] - mean[i];
+    return { label: `${c}-Avg`, data: out };
+  });
+}
 
-  const patient   = data?.summary.patient;
-  const exam      = data?.summary.exam;
-  const events    = data?.events ?? [];
-  const totalSec  = exam?.durationSec ?? dashboard.fallback.recordingSec;
+function Select<T extends string | number>({ label, value, options, onChange, format }: {
+  label: string;
+  value: T;
+  options: T[];
+  onChange: (v: T) => void;
+  format?: (v: T) => string;
+}) {
+  return (
+    <label className="flex items-center gap-2 text-xs" style={{ color: "var(--text-secondary)" }}>
+      <span className="label">{label}</span>
+      <select
+        value={String(value)}
+        onChange={(e) => onChange(options.find((o) => String(o) === e.target.value) as T)}
+        className="px-2 py-1 rounded-md text-xs font-medium outline-none"
+        style={{ background: "var(--card-bg)", border: "1px solid var(--border)", color: "var(--text-primary)" }}
+      >
+        {options.map((o) => (
+          <option key={String(o)} value={String(o)}>{format ? format(o) : String(o)}</option>
+        ))}
+      </select>
+    </label>
+  );
+}
 
-  const annotations = events
-    .filter(e => e.type === "CLUSTER" || e.type === "FOCAL")
-    .slice(0, 5)
-    .map(spasmToAnnotation);
+function NavButton({ onClick, children, title }: { onClick: () => void; children: React.ReactNode; title: string }) {
+  return (
+    <button onClick={onClick} title={title}
+      className="px-2.5 py-1 rounded-md text-xs font-medium transition-colors"
+      style={{ background: "var(--card-bg)", border: "1px solid var(--border)", color: "var(--text-primary)" }}>
+      {children}
+    </button>
+  );
+}
 
-  const spasmMarkers = events.map(e => secToTimeline(e.startSec, totalSec));
+export default function EEGReviewView({ rec, seek }: { rec: Recording; seek: { sec: number } | null }) {
+  const [montage, setMontage] = useState(viewer.montages[0].name);
+  const [sensitivity, setSensitivity] = useState(viewer.defaultSensitivity);
+  const [pageSec, setPageSec] = useState(viewer.defaultPageSec);
+  const [showEcg, setShowEcg] = useState(true);
+  const [startSec, setStartSec] = useState(0);
 
-  const powerBands = [
-    { band: "Delta", hz: "0.5–4",  pct: 48, color: "var(--red)" },
-    { band: "Theta", hz: "4–8",    pct: 22, color: "var(--amber)" },
-    { band: "Alpha", hz: "8–12",   pct: 15, color: "var(--blue)" },
-    { band: "Beta",  hz: "12–30",  pct: 10, color: "var(--teal)" },
-    { band: "Gamma", hz: ">30",    pct: 5,  color: "var(--text-muted)" },
-  ];
+  const maxStart = Math.max(0, rec.durationSec - pageSec);
+  const clamp = (t: number) => Math.min(maxStart, Math.max(0, t));
+  const lead = viewer.seekLeadSec;
 
-  const patientLine = loading
-    ? "Loading…"
-    : error
-    ? "Error loading patient data"
-    : `${patient?.name ?? "—"} · MRN ${patient?.id ?? "—"} · ${exam?.samplingRateHz ?? dashboard.exam.samplingRateHz} Hz`;
+  useEffect(() => {
+    if (seek) setStartSec(Math.min(Math.max(0, rec.durationSec - viewer.defaultPageSec), Math.max(0, seek.sec - lead)));
+  }, [seek, rec.durationSec, lead]);
 
-  const durationLabel = exam
-    ? `${String(Math.floor(exam.durationSec / 60)).padStart(2,"0")}:${String(Math.round(exam.durationSec % 60)).padStart(2,"0")}`
-    : "14:00";
+  const found = useMemo(() => detections(rec), [rec]);
+  const signals = useMemo(() => montageSignals(rec, montage), [rec, montage]);
+  const traces: Trace[] = useMemo(() => {
+    const eeg: Trace[] = signals.map((s) => ({ ...s, sensitivity, tone: "eeg" }));
+    if (!showEcg) return eeg;
+    return [...eeg, { label: "ECG", data: rec.signals[rec.channels.indexOf("ECG")], sensitivity: viewer.ecgSensitivity, tone: "ecg" }];
+  }, [signals, sensitivity, showEcg, rec]);
+
+  const jump = (events: Interval[], dir: 1 | -1) => {
+    const anchor = startSec + lead;
+    const target = dir === 1
+      ? events.find((e) => e.start > anchor + 0.01)
+      : [...events].reverse().find((e) => e.start < anchor - 0.01);
+    if (target) setStartSec(clamp(target.start - lead));
+  };
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLSelectElement || e.target instanceof HTMLInputElement) return;
+      if (e.key === "ArrowRight") setStartSec((s) => Math.min(maxStart, s + pageSec));
+      if (e.key === "ArrowLeft") setStartSec((s) => Math.max(0, s - pageSec));
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [pageSec, maxStart]);
+
+  const inView = rec.spasms
+    .map((s, i) => ({ ...s, n: i + 1 }))
+    .filter((s) => s.end > startSec && s.start < startSec + pageSec);
 
   return (
-    <div className="px-4 pt-6 pb-4 md:px-10 md:pt-8 md:pb-6 space-y-5 max-w-[1600px] mx-auto w-full">
-
-      <div className="flex items-center justify-between">
+    <div className="px-4 pt-6 pb-8 md:px-8 space-y-4 max-w-[1500px] mx-auto w-full">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold" style={{ color: "var(--text-primary)", letterSpacing: "-0.02em" }}>
-            EEG Review
-          </h1>
-          <p className="text-sm mt-0.5" style={{ color: "var(--text-secondary)" }}>
-            {patientLine}
-            {exam?.hasVideo && (
-              <span className="ml-2 text-[10px] font-semibold px-1.5 py-0.5 rounded"
-                style={{ background: "var(--teal-light)", color: "var(--teal)" }}>
-                VIDEO
-              </span>
-            )}
+          <h1 className="text-xl font-semibold" style={{ letterSpacing: "-0.02em" }}>EEG review</h1>
+          <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
+            {rec.notchHz} Hz notch · {rec.bandpassHz[0]}–{rec.bandpassHz[1]} Hz band-pass · {rec.fs} Hz · the same signal the models are trained on
           </p>
         </div>
+        <div className="font-mono text-sm tabular-nums" style={{ color: "var(--text-secondary)" }}>
+          {formatClock(startSec, 1)} – {formatClock(startSec + pageSec, 1)} <span style={{ color: "var(--text-muted)" }}>/ {formatClock(rec.durationSec)}</span>
+        </div>
+      </div>
 
-        {data && (
-          <div className="hidden xl:flex items-center gap-3 mr-4">
-            <div className="text-center">
-              <div className="text-lg font-bold" style={{ color: "var(--text-primary)" }}>
-                {data.summary.totalSpasms}
-              </div>
-              <div className="text-[10px]" style={{ color: "var(--text-muted)" }}>Spasms</div>
-            </div>
-            <div className="w-px h-8" style={{ background: "var(--border)" }}/>
-            <div className="text-center">
-              <div className="text-lg font-bold" style={{ color: "var(--red)" }}>
-                {data.summary.clusters.length}
-              </div>
-              <div className="text-[10px]" style={{ color: "var(--text-muted)" }}>Clusters</div>
-            </div>
-            <div className="w-px h-8" style={{ background: "var(--border)" }}/>
-            <div className="text-center">
-              <div className="text-lg font-bold" style={{ color: "var(--amber)" }}>
-                {data.summary.spasmBurdenPercent}%
-              </div>
-              <div className="text-[10px]" style={{ color: "var(--text-muted)" }}>Burden</div>
-            </div>
-          </div>
-        )}
+      <div className="card p-3 flex flex-wrap items-center gap-x-5 gap-y-2">
+        <Select label="Montage" value={montage} options={viewer.montages.map((m) => m.name)} onChange={setMontage} />
+        <Select label="Sensitivity" value={sensitivity} options={viewer.sensitivityOptions} onChange={setSensitivity} format={(v) => `${v} µV/mm`} />
+        <Select label="Page" value={pageSec} options={viewer.pageSecOptions} onChange={(v) => { setPageSec(v); setStartSec((s) => Math.min(Math.max(0, rec.durationSec - v), s)); }} format={(v) => `${v} s`} />
+        <label className="flex items-center gap-2 text-xs cursor-pointer" style={{ color: "var(--text-secondary)" }}>
+          <input type="checkbox" checked={showEcg} onChange={(e) => setShowEcg(e.target.checked)} />
+          <span className="label">ECG</span>
+        </label>
+        <div className="flex-1" />
+        <div className="flex flex-wrap gap-1.5">
+          <NavButton title="Previous page (←)" onClick={() => setStartSec((s) => clamp(s - pageSec))}>← Page</NavButton>
+          <NavButton title="Next page (→)" onClick={() => setStartSec((s) => clamp(s + pageSec))}>Page →</NavButton>
+          <NavButton title="Previous clinician-marked spasm" onClick={() => jump(rec.spasms, -1)}>← Spasm</NavButton>
+          <NavButton title="Next clinician-marked spasm" onClick={() => jump(rec.spasms, 1)}>Spasm →</NavButton>
+          <NavButton title="Previous model detection" onClick={() => jump(found, -1)}>← Detection</NavButton>
+          <NavButton title="Next model detection" onClick={() => jump(found, 1)}>Detection →</NavButton>
+        </div>
+      </div>
 
-        <div className="flex items-center gap-2">
-          <span className="text-[11px] font-semibold px-3 py-1.5 rounded-lg"
-            style={{ background: "var(--red-light)", color: "var(--red)", border: "1px solid var(--red-border)" }}>
-            LIVE
+      <div className="card p-3 md:p-4 overflow-hidden">
+        <EegCanvas rec={rec} traces={traces} found={found} startSec={startSec} pageSec={pageSec} />
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+          <TimelineLegend />
+          <span className="text-[11px]" style={{ color: "var(--text-muted)" }}>
+            {inView.length ? `In view: ${inView.map((s) => `Spasm ${s.n}`).join(", ")}` : "No clinician-marked spasm in view"} · ← → to page
           </span>
-          <button onClick={() => setFrozen(f => !f)}
-            className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-semibold transition-all"
-            style={frozen
-              ? { background: "var(--blue-light)", border: "1px solid var(--blue-border)", color: "var(--blue)" }
-              : { background: "var(--page-bg)", border: "1px solid var(--border)", color: "var(--text-secondary)" }}>
-            {frozen ? (
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-            ) : (
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-                <rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>
-              </svg>
-            )}
-            {frozen ? "Resume" : "Freeze"}
-          </button>
-          <button onClick={handleExportCsv}
-            className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-semibold text-white transition-all"
-            style={{ background: "linear-gradient(135deg, var(--blue), #1D4ED8)" }}>
-            Export CSV
-          </button>
         </div>
       </div>
 
-      <div className="grid grid-cols-12 gap-5">
-
-        <div className="col-span-12 xl:col-span-9 space-y-4">
-          <div className="card overflow-hidden">
-
-            <div className="flex flex-wrap items-center gap-3 sm:gap-6 px-5 py-3"
-              style={{ borderBottom: "1px solid var(--border)", background: "var(--page-bg)" }}>
-              <div className="flex items-center gap-2">
-                <span className="label">Gain</span>
-                <input type="range" min="10" max="200" value={gain}
-                  onChange={e => setGain(+e.target.value)} className="w-20 accent-blue-600" />
-                <span className="text-xs font-mono w-10" style={{ color: "var(--text-secondary)" }}>{gain}μV</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="label">Speed</span>
-                <input type="range" min="10" max="60" value={speed}
-                  onChange={e => setSpeed(+e.target.value)} className="w-20 accent-blue-600" />
-                <span className="text-xs font-mono w-10" style={{ color: "var(--text-secondary)" }}>{speed}mm/s</span>
-              </div>
-              <div className="ml-auto flex items-center gap-3">
-                <span className="label">Montage:</span>
-                {["Bipolar", "Referential", "Laplacian"].map(m => (
-                  <button key={m}
-                    onClick={() => setActiveMontage(m)}
-                    className="text-[11px] font-semibold px-2.5 py-1 rounded-md transition-all"
-                    style={m === activeMontage
-                      ? { background: "var(--card-bg)", color: "var(--blue)", border: "1px solid var(--border)", boxShadow: "var(--shadow-xs)" }
-                      : { background: "transparent", color: "var(--text-muted)" }}>
-                    {m}
-                  </button>
-                ))}
-                <button onClick={() => setShowMontageRef(true)}
-                  className="text-[11px] font-semibold px-2.5 py-1 rounded-md transition-all"
-                  style={{ background: "transparent", color: "var(--blue)", border: "1px solid var(--blue-border)" }}>
-                  Electrode scheme
-                </button>
-              </div>
-            </div>
-
-            <div style={{ background: "var(--page-bg)", padding: "16px 8px" }}>
-              {frozen ? (
-                <div className="h-32 flex items-center justify-center text-sm" style={{ color: "var(--text-muted)" }}>
-                  Frozen at {String(Math.floor(viewStartSec / 60)).padStart(2,"0")}:{String(Math.round(viewStartSec % 60)).padStart(2,"0")}
-                </div>
-              ) : (
-                <EEGWaveform
-                  channels={BIPOLAR_MONTAGE.filter(ch => activeChannels.has(ch))}
-                  heightPx={32}
-                  startSec={viewStartSec}
-                />
-              )}
-            </div>
-
-            <div className="px-5 py-3" style={{ borderTop: "1px solid var(--border)", background: "var(--page-bg)" }}>
-              <div className="flex items-center gap-3">
-                <span className="text-xs font-mono" style={{ color: "var(--text-muted)" }}>00:00</span>
-                <div
-                  className="flex-1 relative h-4 flex items-center cursor-pointer"
-                  onClick={(e) => {
-                    const rect = e.currentTarget.getBoundingClientRect();
-                    const pct = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
-                    setViewStartSec(Math.round(pct * totalSec));
-                  }}
-                >
-                  <div className="w-full h-1.5 rounded-full" style={{ background: "var(--border)" }}>
-                    <div className="h-full rounded-full"
-                      style={{ width: `${secToTimeline(viewStartSec, totalSec)}%`, background: "linear-gradient(90deg, var(--blue), var(--teal))" }}/>
-                  </div>
-                  <div className="absolute w-3 h-3 rounded-full border-2 border-white shadow"
-                    style={{ left: `${secToTimeline(viewStartSec, totalSec)}%`, background: "var(--blue)", transform: "translateX(-50%)" }}/>
-
-                  {spasmMarkers.map((pct, i) => (
-                    <button key={i}
-                      onClick={(e) => { e.stopPropagation(); setViewStartSec(Math.max(0, events[i].startSec - 5)); }}
-                      className="absolute w-1 h-3 rounded-sm"
-                      title={`Spasm ${i + 1} at ${events[i]?.wallClockTime} — click to view`}
-                      style={{ left: `${pct}%`, background: "var(--red)", opacity: 0.75, transform: "translateX(-50%)" }}/>
-                  ))}
-                </div>
-                <span className="text-xs font-mono" style={{ color: "var(--text-muted)" }}>{durationLabel}</span>
-              </div>
-              <div className="flex items-center gap-4 mt-1">
-                <span className="flex items-center gap-1 text-[10px]" style={{ color: "var(--text-muted)" }}>
-                  <span className="w-2 h-2 rounded-sm inline-block" style={{ background: "var(--red)" }}/>
-                  Spasm events
-                  {!loading && (
-                    <span className="ml-1 font-semibold" style={{ color: "var(--red)" }}>
-                      ({events.length})
-                    </span>
-                  )}
-                </span>
-                {data && (
-                  <span className="text-[10px]" style={{ color: "var(--text-muted)" }}>
-                    {data.summary.spasmsPerMinute}/min · burden {data.summary.spasmBurdenPercent}%
-                  </span>
-                )}
-                <span className="text-[10px] font-mono ml-auto" style={{ color: "var(--text-muted)" }}>
-                  viewing {String(Math.floor(viewStartSec / 60)).padStart(2,"0")}:{String(Math.round(viewStartSec % 60)).padStart(2,"0")}
-                </span>
-              </div>
-            </div>
-          </div>
+      <div className="card p-4">
+        <div className="flex items-center justify-between mb-2">
+          <span className="label">Whole recording · click to jump</span>
         </div>
-
-        <div className="col-span-12 xl:col-span-3 space-y-4">
-
-          <div className="card p-4">
-            <div className="label mb-3">
-              Channels
-              {exam && (
-                <span className="ml-2 text-[10px] font-mono" style={{ color: "var(--text-muted)" }}>
-                  ({exam.eegChannels} available)
-                </span>
-              )}
-            </div>
-            <div className="grid grid-cols-2 gap-1">
-              {BIPOLAR_MONTAGE.map(ch => {
-                const on = activeChannels.has(ch);
-                return (
-                  <button key={ch} onClick={() => toggleChannel(ch)}
-                    className="text-[10px] font-mono font-semibold px-2 py-1.5 rounded-md transition-all text-left"
-                    style={on
-                      ? { background: "var(--blue-light)", color: "var(--blue)", border: "1px solid var(--blue-border)" }
-                      : { background: "var(--page-bg)", color: "var(--text-muted)", border: "1px solid var(--border)" }
-                    }>
-                    {ch}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="card overflow-hidden">
-            <div className="px-4 py-3 flex items-center justify-between" style={{ borderBottom: "1px solid var(--border)" }}>
-              <div className="label">Annotations</div>
-              {loading && (
-                <span className="text-[10px]" style={{ color: "var(--text-muted)" }}>Loading…</span>
-              )}
-            </div>
-            <div>
-              {error ? (
-                <div className="px-4 py-3 text-xs" style={{ color: "var(--red)" }}>
-                  Failed to load: {error}
-                </div>
-              ) : loading ? (
-                [0,1,2,3,4].map(i => (
-                  <div key={i} className="flex items-start gap-2.5 px-4 py-2.5"
-                    style={{ borderBottom: i < 4 ? "1px solid var(--border)" : "none" }}>
-                    <div className="w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0 animate-pulse"
-                      style={{ background: "var(--border)" }}/>
-                    <div className="flex-1 space-y-1">
-                      <div className="h-2.5 rounded animate-pulse" style={{ background: "var(--border)", width: "60%" }}/>
-                      <div className="h-2 rounded animate-pulse" style={{ background: "var(--border)", width: "40%" }}/>
-                    </div>
-                  </div>
-                ))
-              ) : annotations.length === 0 ? (
-                <div className="px-4 py-3 text-xs" style={{ color: "var(--text-muted)" }}>
-                  No annotations found
-                </div>
-              ) : (
-                annotations.map((a, i) => (
-                  <button key={i}
-                    onClick={() => setViewStartSec(Math.max(0, a.startSec - 5))}
-                    className="w-full flex items-start gap-2.5 px-4 py-2.5 text-left transition-colors"
-                    style={{ borderBottom: i < annotations.length - 1 ? "1px solid var(--border)" : "none" }}
-                    onMouseEnter={e => (e.currentTarget.style.background = "var(--page-bg)")}
-                    onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
-                    <div className="w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0"
-                      style={{ background: a.type === "alert" ? "var(--red)" : a.type === "warning" ? "var(--amber)" : "var(--teal)" }}/>
-                    <div className="flex-1 min-w-0">
-                      <div className="text-xs font-semibold" style={{ color: "var(--text-primary)" }}>{a.label}</div>
-                      <div className="flex items-center gap-1.5 mt-0.5">
-                        <span className="text-[10px] font-mono" style={{ color: "var(--text-muted)" }}>{a.time}</span>
-                        <span className="text-[10px] font-mono px-1 rounded"
-                          style={{ background: "var(--blue-light)", color: "var(--blue)" }}>{a.ch}</span>
-                      </div>
-                    </div>
-                  </button>
-                ))
-              )}
-            </div>
-          </div>
-
-          <div className="card p-4">
-            <div className="label mb-3">Power Spectrum</div>
-            {powerBands.map(b => (
-              <div key={b.band} className="mb-2">
-                <div className="flex items-center justify-between mb-1">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-semibold" style={{ color: "var(--text-primary)" }}>{b.band}</span>
-                    <span className="text-[10px] font-mono" style={{ color: "var(--text-muted)" }}>{b.hz} Hz</span>
-                  </div>
-                  <span className="text-xs font-mono font-semibold" style={{ color: b.color }}>{b.pct}%</span>
-                </div>
-                <div className="h-1.5 rounded-full" style={{ background: "var(--page-bg)" }}>
-                  <div className="h-full rounded-full" style={{ width: `${b.pct}%`, background: b.color }}/>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {data?.summary.severity && (
-            <div className="card p-4">
-              <div className="label mb-2">IESS Severity</div>
-              <div className="flex items-end gap-2 mb-2">
-                <span className="text-3xl font-bold" style={{ color: "var(--red)", letterSpacing: "-0.03em" }}>
-                  {data.summary.severity.score}
-                </span>
-                <span className="text-xs mb-1" style={{ color: "var(--text-muted)" }}>/10</span>
-              </div>
-              <div className="h-1.5 rounded-full mb-2" style={{ background: "var(--page-bg)" }}>
-                <div className="h-full rounded-full"
-                  style={{ width: `${data.summary.severity.score * 10}%`, background: "var(--red)" }}/>
-              </div>
-              <p className="text-[11px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
-                {data.summary.severity.interpretation}
-              </p>
-            </div>
-          )}
-        </div>
+        <RecordingTimeline rec={rec} found={found} height={72} view={{ start: startSec, end: startSec + pageSec }}
+          onSeek={(t) => setStartSec(clamp(t - pageSec / 2))} />
       </div>
-
-      {showMontageRef && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-6"
-          style={{ background: "rgba(15,23,42,0.6)" }}
-          onClick={() => setShowMontageRef(false)}
-        >
-          <div
-            className="card overflow-hidden max-w-3xl w-full"
-            style={{ boxShadow: "var(--shadow-md)" }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between px-5 py-3.5" style={{ borderBottom: "1px solid var(--border)" }}>
-              <div>
-                <div className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>Pediatric EMG electrode scheme</div>
-                <div className="text-xs mt-0.5" style={{ color: "var(--text-muted)" }}>20 derivations · 10-20 system · Neurosoft montage manager</div>
-              </div>
-              <button
-                onClick={() => setShowMontageRef(false)}
-                className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0"
-                style={{ color: "var(--text-muted)", border: "1px solid var(--border)" }}
-                aria-label="Close"
-              >
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-                  <path d="M18 6L6 18M6 6l12 12"/>
-                </svg>
-              </button>
-            </div>
-            <div className="relative w-full" style={{ background: "var(--page-bg)", aspectRatio: "1365/1131" }}>
-              <Image src="/montage.png" alt="Neurosoft montage manager showing the pediatric EMG electrode scheme" fill className="object-contain" />
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
